@@ -9,10 +9,10 @@ DANAS = "2026-12-09"
 def smene(*spec):
     """spec: (datum, smena, je_pozajmica)"""
     return pd.DataFrame(
-        columns=["sestra_id", "datum", "smena", "odeljenje_id", "je_pozajmica"],
+        columns=["sestra_id", "datum", "smena", "odeljenje_id", "je_pozajmica", "sati"],
         data=[{"sestra_id": "X", "datum": pd.Timestamp(d), "smena": s, "odeljenje_id": "A", "je_pozajmica": p}
          for d, s, p in spec]
-    ).astype({"datum": "datetime64[ns]"})
+    ).astype({"datum": "datetime64[ns]"}).assign(sati=12)
 
 
 def test_bez_smena_je_nula():

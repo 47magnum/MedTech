@@ -26,6 +26,41 @@ def ucitaj_veze() -> pd.DataFrame:
     return _ucitaj("veze.csv", dtype={"sestra_id": str, "odeljenje_id": str})
 
 
-def ucitaj_pravila() -> dict[str, float]:
-    df = _ucitaj("pravila.csv")
-    return {k: float(v) for k, v in zip(df["kljuc"], df["vrednost"])}
+def ucitaj_pravila() -> dict:
+    """Brojevi postaju float, ostalo (npr. demo_danas) ostaje tekst."""
+    def broj(v):
+        try:
+            return float(v)
+        except ValueError:
+            return v
+    df = _ucitaj("pravila.csv", dtype=str)
+    return {k: broj(v) for k, v in zip(df["kljuc"], df["vrednost"])}
+
+
+def ucitaj_odeljenja() -> pd.DataFrame:
+    return _ucitaj("odeljenja.csv", dtype={"id": str}, keep_default_na=False)
+
+
+def ucitaj_veze_odeljenja() -> pd.DataFrame:
+    return _ucitaj("veze_odeljenja.csv", dtype={"od_id": str, "do_id": str})
+
+
+def ucitaj_dostupnost_dani() -> pd.DataFrame:
+    return _ucitaj("dostupnost_dani.csv", dtype={"sestra_id": str}, parse_dates=["datum"])
+
+
+def ucitaj_pacijenti_istorija() -> pd.DataFrame:
+    return _ucitaj("pacijenti_istorija.csv", parse_dates=["datum"])
+
+
+def ucitaj_izmene_menadzera() -> pd.DataFrame:
+    return _ucitaj("izmene_menadzera.csv", parse_dates=["datum"])
+
+
+def ucitaj_pozajmice() -> pd.DataFrame:
+    return _ucitaj("pozajmice.csv", parse_dates=["datum"])
+
+
+def sacuvaj(ime: str, df: pd.DataFrame) -> None:
+    """Upis jedne tabele (npr. sacuvaj('pozajmice.csv', df)), samo kroz ovaj modul."""
+    df.to_csv(DATA_DIR / ime, index=False)

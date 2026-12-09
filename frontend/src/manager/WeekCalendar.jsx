@@ -129,10 +129,10 @@ export default function WeekCalendar({ sestre, odeljenja, config, version, refre
 
 // Jedno mesto za izbor šta se vidi; ujedno i legenda boja
 const SHOW = {
-  all: { label: 'All shifts', states: [] },
-  add: { label: 'Needs nurses', states: ['plus1', 'plus2'], swatch: ['plus1', 'plus2'] },
-  spare: { label: 'Spare nurses', states: ['minus1', 'minus2'], swatch: ['minus1', 'minus2'] },
-  nocharge: { label: 'No charge nurse', states: ['nocharge'], swatch: ['nocharge'], icon: 'shield_person' },
+  all: { label: 'All shifts', states: [], swatch: 'bg-surface-mid border border-outline-variant' },
+  add: { label: 'Needs nurses', states: ['plus1', 'plus2'], swatch: 'bg-secondary' },
+  spare: { label: 'Spare nurses', states: ['minus1', 'minus2'], swatch: 'bg-primary' },
+  nocharge: { label: 'No charge nurse', states: ['nocharge'], swatch: STATES.nocharge.cls, icon: 'shield_person' },
 }
 
 function ShowFilter({ show, setShow, count }) {
@@ -145,15 +145,9 @@ function ShowFilter({ show, setShow, count }) {
             <button key={k} type="button" role="radio" aria-checked={on} onClick={() => setShow(k)}
               className={`inline-flex items-center gap-sm rounded-full pl-sm pr-md py-xs font-label text-label-sm transition-all focus-ring ${
                 on ? 'bg-on-surface text-surface' : 'bg-surface-low hover:bg-surface-high'}`}>
-              {f.swatch ? (
-                <span className="flex">
-                  {f.swatch.map((s) => (
-                    <span key={s} className={`inline-flex items-center justify-center min-w-[26px] h-6 rounded-sm px-xs first:rounded-r-none last:rounded-l-none only:rounded-sm ${STATES[s].cls}`}>
-                      {f.icon ? <Icon name={f.icon} size={14} /> : STATES[s].short}
-                    </span>
-                  ))}
-                </span>
-              ) : <span className="w-6 h-6 rounded-sm bg-surface-mid border border-outline-variant" aria-hidden="true" />}
+              <span aria-hidden="true" className={`inline-flex items-center justify-center w-6 h-6 rounded-sm ${f.swatch}`}>
+                {f.icon && <Icon name={f.icon} size={14} />}
+              </span>
               {f.label}{k !== 'all' && <span className="tabular-nums opacity-70">{count(k)}</span>}
             </button>
           )

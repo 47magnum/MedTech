@@ -117,7 +117,7 @@ export default function WeekCalendar({ sestre, odeljenja, config, version, refre
                               <span className="font-body text-label-sm tabular-nums opacity-80 mt-[3px]">{r.rasporedjeno} of {r.potrebno}</span>
                             </>
                           )}
-                          {proposal && <Icon name="phone_in_talk" size={15} fill className="absolute top-1 right-1" />}
+                          {proposal && <Icon name="phone_in_talk" size={12} fill className="absolute top-[3px] right-[3px] opacity-80" />}
                           {st.key === 'nocharge' && <Icon name="shield_person" size={13} fill className="absolute bottom-[3px] right-[3px]" />}
                         </button>
                       </td>

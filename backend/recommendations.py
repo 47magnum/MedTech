@@ -11,7 +11,7 @@ def prognoza_pacijenata(istorija: pd.DataFrame, odeljenje_id: str, datum, smena:
     h = istorija[
         (istorija["odeljenje_id"] == odeljenje_id)
         & (istorija["smena"] == smena)
-        & (istorija["datum"].dt.weekday == d.weekday())
+        & (istorija["datum"].dt.day_of_week == d.weekday())
     ]
     return float(h["broj_pacijenata"].mean()) if len(h) else None
 

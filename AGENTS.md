@@ -137,7 +137,8 @@ scripts/
 
 ## 5. Pokretanje i testovi
 
-- Python 3.11+, `pip install -r requirements.txt`.
+- Python 3.11+, u projektnom okruženju (ne u Anaconda `base`, gde se pandas i numpy ne slažu):
+  `python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt`.
 - Backend: `uvicorn backend.main:app --reload` (jedan proces), Swagger na `/docs`.
 - Frontend: `cd frontend && npm install && npm run dev` → http://localhost:5173 (`/api` ide na backend na portu 8000).
 - Testovi: `pytest backend/tests` (API testovi rade nad kopijom `data/`).

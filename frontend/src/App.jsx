@@ -32,13 +32,13 @@ function Login({ sestre, odeljenja, dark, setDark, onChoose }) {
   const dept = Object.fromEntries(odeljenja.map((o) => [o.id, o.naziv]))
   return (
     <div className="min-h-screen flex items-center justify-center p-lg">
-      <div className="w-full max-w-[430px] flex flex-col gap-lg">
+      <div className="w-full max-w-[480px] flex flex-col gap-lg">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-sm">
             <div className="w-11 h-11 rounded-md bg-primary text-on-primary flex items-center justify-center"><Icon name="medical_services" size={24} /></div>
             <div>
               <h1 className="font-headline text-headline-lg">WardPulse</h1>
-              <p className="font-label text-label-sm text-on-surface-variant">Nurse float planning · demo</p>
+              <p className="font-label text-label-sm text-on-surface-variant">Staffing across departments</p>
             </div>
           </div>
           <ThemeToggle dark={dark} setDark={setDark} />
@@ -49,7 +49,7 @@ function Login({ sestre, odeljenja, dark, setDark, onChoose }) {
           <span className="w-10 h-10 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center"><Icon name="dashboard" /></span>
           <span className="flex flex-col">
             <span className="font-title text-title-md">Nurse manager</span>
-            <span className="font-body text-body-md text-on-surface-variant">All departments, recommendations, float proposals</span>
+            <span className="font-body text-body-md text-on-surface-variant">See every department's week and approve on-call nurses</span>
           </span>
           <Icon name="chevron_right" className="ml-auto text-on-surface-variant" />
         </button>
@@ -59,15 +59,15 @@ function Login({ sestre, odeljenja, dark, setDark, onChoose }) {
             <span className="w-10 h-10 rounded-md bg-secondary text-on-secondary flex items-center justify-center"><Icon name="badge" /></span>
             <span className="flex flex-col">
               <span className="font-title text-title-md">Nurse</span>
-              <span className="font-body text-body-md text-on-surface-variant">My calendar, team and availability</span>
+              <span className="font-body text-body-md text-on-surface-variant">See your shifts, your team and your preferences</span>
             </span>
           </div>
           <label className="flex flex-col gap-xs">
-            <span className="font-label text-label-sm text-on-surface-variant">Sign in as</span>
+            <span className="font-label text-label-sm text-on-surface-variant">Continue as</span>
             <select value={id} onChange={(e) => setId(e.target.value)}
               className="rounded-md bg-surface border border-outline-variant px-md py-sm font-body text-body-md">
               {sestre.map((s) => (
-                <option key={s.id} value={s.id}>{s.ime} · {dept[s.maticno_odeljenje_id]}{s.je_charge_nurse ? ' · Charge' : ''}</option>
+                <option key={s.id} value={s.id}>{s.ime}, {dept[s.maticno_odeljenje_id]}{s.je_charge_nurse ? ' (charge)' : ''}</option>
               ))}
             </select>
           </label>

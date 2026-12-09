@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { ErrorNote, Icon, Pill, SHIFT, initials, nice } from '../ui'
+import { ErrorNote, Icon, Loading, Pill, SHIFT, initials, kindOf, nice } from '../ui'
 
 // Ko radi sa sestrom u njenim smenama (mockup team_roster)
-export default function Team({ nurse, dept, config }) {
+export default function Team({ nurse, config }) {
   const [shifts, setShifts] = useState(null)
   const [active, setActive] = useState(null)
   const [team, setTeam] = useState(null)
@@ -24,62 +24,63 @@ export default function Team({ nurse, dept, config }) {
 
   const key = (s) => `${s.datum}-${s.smena}`
   return (
-    <>
-      <section className="flex flex-col gap-xs">
-        <h1 className="font-headline text-headline-lg">Team on Shift</h1>
-        <p className="font-body text-body-md text-on-surface-variant">See who is working alongside you.</p>
-      </section>
+    <div className="flex flex-col gap-lg">
+      <div>
+        <h1 className="font-headline text-headline-lg">Team on shift</h1>
+        <p className="font-body text-body-md text-on-surface-variant mt-xs">Pick one of your shifts to see who works it with you.</p>
+      </div>
       <ErrorNote error={error} />
-      {shifts?.length === 0 && <p className="font-body text-body-md text-on-surface-variant">No shifts scheduled.</p>}
-
-      <section aria-label="Select shift" className="flex flex-wrap gap-xs">
-        {shifts?.map((s) => (
-          <button key={key(s)} type="button" onClick={() => setActive(s)}
-            className={`inline-flex items-center gap-xs rounded-full px-md py-xs transition-all ${SHIFT[s.je_pozajmica ? 'float' : s.smena].cls} ${
-              active && key(active) === key(s) ? 'ring-2 ring-on-surface' : ''}`}>
-            <Icon name={SHIFT[s.smena].icon} size={14} />
-            <span className="font-label text-label-sm">{nice(s.datum, { month: 'short', day: 'numeric' })} · {s.pocetak.slice(0, 2)}–{s.kraj.slice(0, 2)}</span>
-          </button>
-        ))}
-      </section>
-
-      {active && (
-        <section className="rounded-lg bg-surface-low p-md flex items-center justify-between gap-sm">
-          <div className="flex flex-col">
-            <span className="font-title text-title-md">{nice(active.datum)} · {SHIFT[active.smena].label} Shift</span>
-            <span className="font-body text-body-md text-on-surface-variant">
-              {active.pocetak} – {active.kraj} · {active.odeljenje}{team ? ` · ${team.length} nurses` : ''}
-            </span>
-          </div>
-          <Pill kind={active.je_pozajmica ? 'float' : active.smena}>
-            <Icon name={SHIFT[active.smena].icon} size={14} />{active.je_pozajmica ? 'Float' : SHIFT[active.smena].label}
-          </Pill>
-        </section>
-      )}
-
-      <section aria-label="Nurses on shift" className="flex flex-col gap-sm">
-        {team?.map((m) => {
-          const you = m.sestra_id === nurse.id
-          const kind = m.je_pozajmica ? 'float' : active.smena
-          return (
-            <article key={m.sestra_id} className="rounded-lg bg-surface-low p-md flex items-center justify-between gap-md">
-              <div className="flex items-center gap-md min-w-0">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 font-label text-label-lg ${SHIFT[kind].cls}`}>
-                  {initials(m.ime)}
-                </div>
-                <div className="flex flex-col min-w-0">
-                  <span className="font-title text-title-md truncate">RN {m.ime}{you ? ' (You)' : ''}</span>
-                  <span className="font-body text-body-md text-on-surface-variant">
-                    {m.je_charge_nurse ? 'Charge Nurse' : 'Staff Nurse'}{m.je_pozajmica ? ' · Float' : ''}
+      {!shifts ? <Loading what="your shifts" /> : shifts.length === 0 ? (
+        <p className="font-body text-body-md text-on-surface-variant">You have no shifts scheduled yet.</p>
+      ) : (
+        <div className="grid lg:grid-cols-[260px_minmax(0,1fr)] gap-xl items-start">
+          <nav aria-label="Your shifts" className="flex lg:flex-col flex-wrap gap-sm">
+            {shifts.map((s) => {
+              const on = active && key(active) === key(s)
+              return (
+                <button key={key(s)} type="button" onClick={() => setActive(s)} aria-pressed={on}
+                  className={`flex items-center gap-sm rounded-full lg:rounded-lg px-md py-sm text-left transition-all focus-ring ${SHIFT[kindOf(s)].cls} ${on ? 'ring-2 ring-on-surface ring-offset-2 ring-offset-surface' : ''}`}>
+                  <Icon name={SHIFT[s.smena].icon} size={18} />
+                  <span className="flex flex-col">
+                    <span className="font-label text-label-lg">{nice(s.datum)}</span>
+                    <span className="hidden lg:block font-mono text-mono-xs">{s.pocetak}–{s.kraj}, {s.odeljenje_id}</span>
                   </span>
-                </div>
+                </button>
+              )
+            })}
+          </nav>
+
+          {active && (
+            <section aria-live="polite" className="flex flex-col gap-md">
+              <div>
+                <h2 className="font-headline text-headline-md">{nice(active.datum, { weekday: 'long', month: 'long', day: 'numeric' })}, {SHIFT[active.smena].label.toLowerCase()} shift</h2>
+                <p className="font-body text-body-md text-on-surface-variant mt-xs">
+                  {active.odeljenje}, {active.pocetak} to {active.kraj}{team ? `. ${team.length} nurses.` : ''}
+                </p>
               </div>
-              {m.je_charge_nurse ? <Pill kind="bg-tertiary text-on-tertiary"><Icon name="shield_person" size={14} />Charge</Pill>
-                : m.je_pozajmica ? <Pill kind="float"><Icon name="swap_horiz" size={14} />Float</Pill> : null}
-            </article>
-          )
-        })}
-      </section>
-    </>
+              {!team ? <Loading what="team" /> : (
+                <ul className="grid sm:grid-cols-2 gap-sm">
+                  {team.map((m) => {
+                    const you = m.sestra_id === nurse.id
+                    return (
+                      <li key={m.sestra_id} className={`rounded-lg bg-surface-low p-md flex items-center gap-md ${you ? 'ring-2 ring-on-surface' : ''}`}>
+                        <div className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 font-label text-label-lg ${SHIFT[m.je_pozajmica ? 'oncall' : active.smena].cls}`}>
+                          {initials(m.ime)}
+                        </div>
+                        <div className="flex flex-col min-w-0">
+                          <span className="font-title text-title-md truncate">{m.ime}{you ? ' (you)' : ''}</span>
+                          <span className="font-body text-label-sm text-on-surface-variant">{m.je_charge_nurse ? 'Charge nurse' : 'Staff nurse'}</span>
+                        </div>
+                        {m.je_pozajmica && <Pill kind="oncall" className="ml-auto"><Icon name="phone_in_talk" size={15} />On call</Pill>}
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </section>
+          )}
+        </div>
+      )}
+    </div>
   )
 }

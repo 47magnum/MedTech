@@ -6,15 +6,15 @@ export const Icon = ({ name, size = 20, fill, className = '' }) => (
   </span>
 )
 
-// Vrste smena: boja je signal i uvek ide uz ikonicu (design system)
+// Vrste smena: boja je signal i uvek ide uz ikonicu (design system).
+// "On call" = sestra raspoređena na drugo odeljenje (pozajmica / je_pozajmica u podacima).
 export const SHIFT = {
-  dan: { cls: 'bg-secondary text-on-secondary', icon: 'wb_sunny', label: 'Day', short: '07-19' },
-  noc: { cls: 'bg-primary text-on-primary', icon: 'bedtime', label: 'Night', short: '19-07' },
-  float: { cls: 'bg-call text-on-call', icon: 'swap_horiz', label: 'Float' },
-  ne_moze: { cls: 'bg-pending text-on-pending', icon: 'block', label: "Can't work" },
-  radije_ne: { cls: 'bg-pending-container text-on-pending-container', icon: 'schedule', label: 'Rather not' },
-  off: { cls: 'bg-surface-low text-on-surface', icon: 'event_available', label: 'Off' },
+  dan: { cls: 'bg-secondary text-on-secondary', icon: 'wb_sunny', label: 'Day' },
+  noc: { cls: 'bg-primary text-on-primary', icon: 'bedtime', label: 'Night' },
+  oncall: { cls: 'bg-call text-on-call', icon: 'phone_in_talk', label: 'On call' },
+  off: { cls: 'bg-surface-low text-on-surface-variant', icon: 'event_available', label: 'Off' },
 }
+export const kindOf = (s) => (s.je_pozajmica ? 'oncall' : s.smena)
 
 export const Pill = ({ kind, children, className = '' }) => (
   <span className={`inline-flex items-center gap-xs rounded-full px-md py-xs font-label text-label-sm shrink-0 ${SHIFT[kind]?.cls ?? kind} ${className}`}>
@@ -34,29 +34,30 @@ export function useTheme() {
 export function ThemeToggle({ dark, setDark }) {
   return (
     <button type="button" onClick={() => setDark(!dark)} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-      className="inline-flex items-center gap-xs rounded-full bg-surface-low hover:bg-surface-high px-md py-sm transition-colors">
+      className="inline-flex items-center gap-xs rounded-full bg-surface-low hover:bg-surface-high px-md py-sm transition-colors focus-ring">
       <Icon name={dark ? 'light_mode' : 'dark_mode'} size={18} />
       <span className="font-label text-label-sm">{dark ? 'Light' : 'Dark'}</span>
     </button>
   )
 }
 
-export function Header({ subtitle, dark, setDark, onSwitch }) {
+export function Header({ title = 'WardPulse', subtitle, dark, setDark, onSwitch, children }) {
   return (
-    <header className="sticky top-0 z-20 bg-surface px-lg pt-md pb-sm flex items-center justify-between gap-md">
-      <div className="flex items-center gap-sm min-w-0">
-        <div className="w-9 h-9 rounded-md bg-primary text-on-primary flex items-center justify-center shrink-0">
-          <Icon name="medical_services" />
+    <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur px-lg lg:px-xl pt-md pb-md flex items-center justify-between gap-lg">
+      <div className="flex items-center gap-md min-w-0">
+        <div className="w-10 h-10 rounded-md bg-primary text-on-primary flex items-center justify-center shrink-0">
+          <Icon name="medical_services" size={22} />
         </div>
         <div className="flex flex-col min-w-0">
-          <span className="font-headline text-title-md">WardPulse</span>
-          <span className="font-label text-label-sm text-on-surface-variant truncate">{subtitle}</span>
+          <span className="font-headline text-title-md">{title}</span>
+          <span className="font-body text-label-sm text-on-surface-variant truncate">{subtitle}</span>
         </div>
       </div>
-      <div className="flex items-center gap-xs">
+      {children && <div className="hidden lg:block flex-1 max-w-[520px]">{children}</div>}
+      <div className="flex items-center gap-sm">
         <ThemeToggle dark={dark} setDark={setDark} />
-        <button type="button" onClick={onSwitch} aria-label="Switch user"
-          className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-low hover:bg-surface-high">
+        <button type="button" onClick={onSwitch} aria-label="Switch user" title="Switch user"
+          className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-low hover:bg-surface-high focus-ring">
           <Icon name="logout" size={18} />
         </button>
       </div>
@@ -71,7 +72,7 @@ export function Tabs({ tabs, active, onChange, className = '' }) {
         const on = t.id === active
         return (
           <button key={t.id} role="tab" aria-selected={on} type="button" onClick={() => onChange(t.id)}
-            className={`flex flex-col items-center justify-center gap-xs py-xs rounded-md transition-colors ${
+            className={`flex flex-col lg:flex-row items-center justify-center gap-xs lg:gap-sm py-sm rounded-md transition-colors focus-ring ${
               on ? 'bg-primary-container text-on-primary-container' : 'text-on-surface-variant hover:bg-surface-mid'}`}>
             <Icon name={t.icon} fill={on} />
             <span className="font-label text-label-sm">{t.label}</span>
@@ -92,7 +93,7 @@ export const ErrorNote = ({ error }) => error ? (
   </div>
 ) : null
 
-export const Loading = () => <p className="font-body text-body-md text-on-surface-variant p-lg">Loading…</p>
+export const Loading = ({ what = '' }) => <p className="font-body text-body-md text-on-surface-variant py-lg">Loading{what && ` ${what}`}…</p>
 
 // Datumi: rad sa 'YYYY-MM-DD' stringovima bez vremenskih zona
 export const parseD = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d) }

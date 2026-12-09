@@ -8,7 +8,7 @@ import Metrics from './Metrics'
 
 const TABS = [
   { id: 'calendar', icon: 'calendar_month', label: 'Calendar' },
-  { id: 'proposals', icon: 'swap_horiz', label: 'Float proposals' },
+  { id: 'proposals', icon: 'phone_in_talk', label: 'On call' },
   { id: 'workload', icon: 'monitor_heart', label: 'Workload' },
 ]
 
@@ -26,19 +26,20 @@ export default function ManagerApp({ sestre, odeljenja, config, dark, setDark, o
       .catch(() => setProposals({ predlozi: [], nepopunjeno: [] }))
   }, [version])
 
+  const n = proposals?.predlozi.length
+  const tabs = TABS.map((t) => (t.id === 'proposals' && n ? { ...t, label: `On call (${n})` } : t))
   const props = { sestre, odeljenja, config, version, refresh, proposals }
   return (
-    <div className="min-h-screen w-full max-w-[1320px] mx-auto flex flex-col">
-      <Header subtitle="Nurse manager · all departments" dark={dark} setDark={setDark} onSwitch={onSwitch} />
-      <div className="px-lg pb-md">
-        <Tabs tabs={TABS.map((t) => t.id === 'proposals' && proposals?.predlozi.length
-          ? { ...t, label: `${t.label} (${proposals.predlozi.length})` } : t)} active={tab} onChange={setTab} className="max-w-[560px]" />
-      </div>
-      <main className="flex-1 px-lg pb-section flex flex-col gap-lg">
-        <Metrics version={version} />
+    <div className="min-h-screen w-full max-w-[1680px] mx-auto flex flex-col">
+      <Header subtitle="Nurse manager, all departments" dark={dark} setDark={setDark} onSwitch={onSwitch}>
+        <Tabs tabs={tabs} active={tab} onChange={setTab} />
+      </Header>
+      <div className="lg:hidden px-lg pb-md"><Tabs tabs={tabs} active={tab} onChange={setTab} /></div>
+      <main className="flex-1 px-lg lg:px-xl pt-sm pb-section flex flex-col gap-xl">
         {tab === 'calendar' && <WeekCalendar {...props} />}
         {tab === 'proposals' && <Proposals {...props} />}
         {tab === 'workload' && <Workload {...props} />}
+        <Metrics version={version} />
       </main>
     </div>
   )

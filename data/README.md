@@ -44,6 +44,16 @@ Sve ostale smene su tačno popunjene (**OK**).
 | čet 17. 12. noć | MED_SURG | 5 | 4, **bez charge nurse** | **+1** + upozorenje |
 | čet 17. 12. noć | PCU | 4 | 5, od toga 2 charge (uklj. Jelena) | **−1 je u redu** |
 | čet 17. 12. dan | ICU | 5 | 4 | **+1**, ali nema dozvoljene pozajmice |
+| uto 15. 12. dan | PACU | 3 | 2 | **+1** |
+| uto 15. 12. dan | AESTH_SURG | 2 | 3 | **−1 je u redu** |
+| sre 16. 12. dan | PED | 3 | 2 | **+1** |
+| sre 16. 12. dan | GYN_OB | 3 | 4 | **−1 je u redu** |
+| čet 17. 12. noć | REHAB | 2 | 1 | **+1** |
+| čet 17. 12. noć | GERI | 3 | 4 | **−1 je u redu** |
+| pet 18. 12. dan | DAY_HOSP | 3 | 2 | **+1** |
+| pet 18. 12. dan | ONCO | 3 | 4 | **−1 je u redu** |
+| sub 19. 12. dan | MED_SURG | 4 | 3 | **+1** |
+| sub 19. 12. dan | ED | 4 | 5 | **−1 je u redu** |
 
 ## Ključne sestre iz demo scenarija
 
@@ -68,5 +78,8 @@ Uz formulu `ocena = težina_veze − 0.5 × (opterećenje / 100)`, gde je kandid
 2. Menadžer podiže PCU uto dan na 6 (**+2**): drugi predlog je Ivana (ED → PCU).
 3. **MED_SURG čet noć (+1, fali charge):** Jelena (PCU → MED_SURG).
 4. **ICU čet dan (+1):** nema kandidata, jer nijedna grana ne vodi u ICU.
+5. Dodatni parovi (više predloga za menadžera), po jedan predlog iz odeljenja sa viškom:
+   PACU uto dan ← AESTH_SURG, PED sre dan ← GYN_OB, REHAB čet noć ← GERI,
+   DAY_HOSP pet dan ← ONCO, MED_SURG sub dan ← ED. Ukupno 7 predloga i 1 smena bez kandidata.
 
 Ako se promeni seed ili brojke u skripti, scenario treba ponovo proveriti.

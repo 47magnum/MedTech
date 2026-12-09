@@ -27,18 +27,28 @@ def pokreni(c, izm=None):
     return rec, *predlozi(rec, c["r"], c["sestre"], c["veze"], c["graf"], c["dani"], c["pr"], c["pr"]["demo_danas"])
 
 
-def test_preporuke_su_samo_6_namerno_ubacenih(ctx):
+def test_preporuke_su_samo_namerno_ubacene(ctx):
     rec, *_ = pokreni(ctx)
     ne_ok = {(x["odeljenje_id"], x["datum"].day, x["smena"]): x["preporuka"] for x in rec if x["preporuka"] != "OK"}
     assert ne_ok == {
         ("PCU", 15, "dan"): "+1", ("ICU", 15, "dan"): "-1 je u redu", ("ED", 15, "dan"): "-1 je u redu",
         ("MED_SURG", 17, "noc"): "+1", ("PCU", 17, "noc"): "-1 je u redu", ("ICU", 17, "dan"): "+1",
+        # dodatni parovi +1 / −1 (data/README.md)
+        ("PACU", 15, "dan"): "+1", ("AESTH_SURG", 15, "dan"): "-1 je u redu",
+        ("PED", 16, "dan"): "+1", ("GYN_OB", 16, "dan"): "-1 je u redu",
+        ("REHAB", 17, "noc"): "+1", ("GERI", 17, "noc"): "-1 je u redu",
+        ("DAY_HOSP", 18, "dan"): "+1", ("ONCO", 18, "dan"): "-1 je u redu",
+        ("MED_SURG", 19, "dan"): "+1", ("ED", 19, "dan"): "-1 je u redu",
     }
 
 
 def test_greedy_demo(ctx):
     _, p, nep = pokreni(ctx)
-    assert {(x["sestra_id"], x["do_odeljenja"], x["datum"].day) for x in p} == {("N001", "PCU", 15), ("N004", "MED_SURG", 17)}
+    got = {(x["od_odeljenja"], x["do_odeljenja"], x["datum"].day) for x in p}
+    assert got == {("ICU", "PCU", 15), ("PCU", "MED_SURG", 17), ("AESTH_SURG", "PACU", 15), ("GYN_OB", "PED", 16),
+                   ("GERI", "REHAB", 17), ("ONCO", "DAY_HOSP", 18), ("ED", "MED_SURG", 19)}
+    demo = {(x["sestra_id"], x["do_odeljenja"]) for x in p}
+    assert {("N001", "PCU"), ("N004", "MED_SURG")} <= demo  # Ana i Jelena iz demo scenarija
     assert [x["odeljenje_id"] for x in nep] == ["ICU"]  # u ICU ne vodi nijedna grana
     assert all(x["sestra_id"] != "N002" for x in p)  # Marko: 4. smena zaredom
 
@@ -58,8 +68,9 @@ def test_graf_odeljenja(ctx):
 def test_odobri_menja_raspored_i_jaca_vezu(ctx):
     _, p, _ = pokreni(ctx)
     poz = pd.DataFrame(p)
-    poz2, r2, v2 = odobri(poz, "P002", ctx["r"], ctx["veze"])
-    assert poz2.loc[poz2["id"] == "P002", "status"].iloc[0] == "odobreno"
+    pid = poz.loc[poz["sestra_id"] == "N001", "id"].iloc[0]  # Ana
+    poz2, r2, v2 = odobri(poz, pid, ctx["r"], ctx["veze"])
+    assert poz2.loc[poz2["id"] == pid, "status"].iloc[0] == "odobreno"
     red = r2[(r2["sestra_id"] == "N001") & (r2["datum"] == "2026-12-15")]
     assert list(red[["odeljenje_id", "je_pozajmica"]].iloc[0]) == ["PCU", 1]
     stara = ctx["veze"].query("sestra_id == 'N001' and odeljenje_id == 'PCU'").iloc[0]

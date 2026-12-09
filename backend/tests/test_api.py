@@ -54,7 +54,7 @@ def test_izmena_preracunava_i_brise(c):
 
 def test_odobri_menja_raspored_metrike_i_zastarele_id(c):
     p = c.get("/menadzer/predlozi").json()
-    assert ids(p) == {("N001", "PCU"), ("N004", "MED_SURG")} and len(p["nepopunjeno"]) == 1
+    assert {("N001", "PCU"), ("N004", "MED_SURG")} <= ids(p) and len(p["predlozi"]) == 7 and len(p["nepopunjeno"]) == 1
     pid = next(x["id"] for x in p["predlozi"] if x["sestra_id"] == "N001")
     assert c.post(f"/menadzer/predlozi/{pid}/odobri").status_code == 200
     assert c.post(f"/menadzer/predlozi/{pid}/odobri").status_code == 409  # već odobren

@@ -10,6 +10,7 @@ export default function WeekCalendar({ sestre, odeljenja, config, version, refre
   const [show, setShow] = useState('all') // all | add | spare | nocharge
   const [recs, setRecs] = useState(null)
   const [open, setOpen] = useState(null) // {odeljenje_id, datum, smena}
+  const [popHidden, setPopHidden] = useState(false)
   const [error, setError] = useState(null)
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i))
 
@@ -29,7 +30,7 @@ export default function WeekCalendar({ sestre, odeljenja, config, version, refre
   const planning = start === config.nedelja_od
 
   return (
-    <section className="flex flex-col gap-lg">
+    <section className={`flex flex-col gap-lg transition-[padding] ${recs && !open && !popHidden ? 'lg:pr-[484px]' : ''}`}>
       <div className="flex flex-wrap items-end justify-between gap-lg">
         <div>
           <h1 className="font-headline text-headline-lg">
@@ -124,8 +125,9 @@ export default function WeekCalendar({ sestre, odeljenja, config, version, refre
       )}
 
       {recs && !open && (
-        <AttentionPopup key={`${start}-${short}-${noCharge}-${proposals?.predlozi.length}`} short={short} noCharge={noCharge}
-          suggestions={proposals?.predlozi.length ?? 0} onShow={setShow} />
+        <AttentionPopup short={short} noCharge={noCharge} hidden={popHidden} setHidden={setPopHidden}
+          proposals={proposals} odeljenja={odeljenja} refresh={refresh} onShow={setShow}
+          onOpen={(p) => setOpen({ odeljenje_id: p.do_odeljenja, datum: p.datum, smena: p.smena })} />
       )}
       {open && <ShiftPanel shift={open} odeljenja={odeljenja} sestre={sestre} version={version} refresh={refresh} onClose={() => setOpen(null)} />}
     </section>
@@ -165,45 +167,110 @@ function ShowFilter({ show, setShow, count }) {
   )
 }
 
-// Iskačuće obaveštenje gore desno: šta traži pažnju ove nedelje. Pojavljuje se ponovo kad se brojevi promene.
-function AttentionPopup({ short, noCharge, suggestions, onShow }) {
-  const [hidden, setHidden] = useState(false)
+// Iskačući panel sa desne strane: šta traži pažnju i predlozi za on call, odmah za odobravanje.
+// Može da se umanji u dugme; skriva se dok je otvoren panel smene.
+function AttentionPopup({ short, noCharge, hidden, setHidden, proposals, odeljenja, refresh, onShow, onOpen }) {
+  const list = proposals?.predlozi ?? []
+  const unfilled = proposals?.nepopunjeno ?? []
   const items = [
     short > 0 && { show: 'add', cls: 'bg-secondary text-on-secondary', icon: 'group_add',
       text: `${short} ${short === 1 ? 'shift needs' : 'shifts need'} more nurses` },
     noCharge > 0 && { show: 'nocharge', cls: STATES.nocharge.cls, icon: 'shield_person',
       text: `${noCharge} ${noCharge === 1 ? 'shift has' : 'shifts have'} no charge nurse` },
   ].filter(Boolean)
-  if (hidden) return null
+
+  if (hidden) {
+    return (
+      <button type="button" onClick={() => setHidden(false)}
+        className="fixed z-20 top-24 right-lg rounded-full bg-on-surface text-surface shadow-xl pl-md pr-lg py-sm inline-flex items-center gap-sm font-label text-label-lg focus-ring">
+        <Icon name="notifications" size={20} fill />
+        {items.length + list.length ? `${items.length + list.length} to review` : 'All clear'}
+      </button>
+    )
+  }
   return (
-    <aside role="status" aria-label="Needs your attention"
-      className="attention-pop fixed z-20 top-24 right-lg w-[340px] max-w-[calc(100vw-32px)] rounded-xl bg-surface border border-outline-variant shadow-xl p-lg flex flex-col gap-md">
-      <div className="flex items-start justify-between gap-md">
-        <h2 className="font-headline text-title-md">
-          {items.length ? `${items.length === 1 ? '1 thing needs' : `${items.length} things need`} your attention` : 'Every shift is staffed'}
-        </h2>
-        <button type="button" onClick={() => setHidden(true)} aria-label="Dismiss"
-          className="w-8 h-8 -mt-1 -mr-1 rounded-full hover:bg-surface-high inline-flex items-center justify-center shrink-0 focus-ring">
-          <Icon name="close" size={18} />
+    <aside role="complementary" aria-label="Needs your attention"
+      className="attention-pop fixed z-20 top-24 right-lg max-h-[calc(100vh-120px)] w-[460px] max-w-[calc(100vw-32px)] rounded-xl bg-surface border border-outline-variant shadow-2xl flex flex-col overflow-hidden">
+      <div className="px-xl pt-lg pb-md flex items-start justify-between gap-md border-b border-outline-variant">
+        <div>
+          <h2 className="font-headline text-headline-md">
+            {items.length ? `${items.length === 1 ? '1 thing needs' : `${items.length} things need`} your attention` : 'Every shift is staffed'}
+          </h2>
+          <p className="font-body text-label-sm text-on-surface-variant mt-xs">Planning week. Select an item to filter the calendar.</p>
+        </div>
+        <button type="button" onClick={() => setHidden(true)} aria-label="Minimize"
+          className="w-10 h-10 -mt-1 -mr-2 rounded-full hover:bg-surface-high inline-flex items-center justify-center shrink-0 focus-ring">
+          <Icon name="close" size={20} />
         </button>
       </div>
-      {items.length > 0 && (
-        <ul className="flex flex-col gap-sm">
-          {items.map((i) => (
-            <li key={i.show}>
-              <button type="button" onClick={() => onShow(i.show)}
-                className={`w-full rounded-lg px-md py-sm flex items-center gap-md text-left font-label text-label-lg hover:brightness-95 focus-ring ${i.cls}`}>
-                <Icon name={i.icon} size={20} />{i.text}<Icon name="chevron_right" size={18} className="ml-auto" />
-              </button>
-            </li>
+
+      <div className="flex-1 overflow-y-auto px-xl py-lg flex flex-col gap-lg">
+        {items.length > 0 && (
+          <ul className="flex flex-col gap-sm">
+            {items.map((i) => (
+              <li key={i.show}>
+                <button type="button" onClick={() => onShow(i.show)}
+                  className={`w-full rounded-lg px-md py-md flex items-center gap-md text-left font-label text-label-lg hover:brightness-95 focus-ring ${i.cls}`}>
+                  <Icon name={i.icon} size={22} />{i.text}<Icon name="chevron_right" size={20} className="ml-auto" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <section className="flex flex-col gap-md">
+          <h3 className="font-headline text-title-md flex items-center gap-sm">
+            <Icon name="phone_in_talk" size={20} fill />On-call suggestions{list.length ? ` (${list.length})` : ''}
+          </h3>
+          {list.length === 0 && <p className="font-body text-body-md text-on-surface-variant">No suggestions waiting.</p>}
+          {list.map((p) => <SuggestionRow key={p.id} p={p} odeljenja={odeljenja} refresh={refresh} onOpen={onOpen} />)}
+          {unfilled.map((u, i) => (
+            <p key={i} className="rounded-lg bg-pending-container text-on-pending-container px-md py-sm font-body text-label-sm flex gap-sm">
+              <Icon name="report" size={18} />
+              <span><b>{odeljenja.find((o) => o.id === u.odeljenje_id)?.naziv}, {nice(u.datum)}, {SHIFT[u.smena].label.toLowerCase()}:</b> nobody can cover this shift. {u.razlog.split(',')[0]}.</span>
+            </p>
           ))}
-        </ul>
-      )}
-      {suggestions > 0 && (
-        <p className="font-body text-label-sm text-on-surface-variant flex items-center gap-sm">
-          <Icon name="phone_in_talk" size={16} fill />{suggestions} on-call {suggestions === 1 ? 'suggestion is' : 'suggestions are'} ready. Open a marked shift to approve.
-        </p>
-      )}
+        </section>
+      </div>
     </aside>
+  )
+}
+
+function SuggestionRow({ p, odeljenja, refresh, onOpen }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const name = (id) => odeljenja.find((o) => o.id === id)?.naziv ?? id
+  const act = async (fn) => {
+    setBusy(true); setError(null)
+    try { await fn(p.id); refresh() } catch (e) { setError(e.message); setBusy(false) }
+  }
+  return (
+    <article className="rounded-lg bg-surface-low p-md flex flex-col gap-sm">
+      <div className="flex items-start gap-md">
+        <span className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${SHIFT[p.smena].cls}`}><Icon name={SHIFT[p.smena].icon} size={18} /></span>
+        <div className="flex flex-col min-w-0">
+          <span className="font-label text-label-lg">{p.ime ?? p.sestra_id}</span>
+          <span className="font-body text-label-sm text-on-surface-variant">
+            {name(p.od_odeljenja)} to <b className="text-on-surface">{name(p.do_odeljenja)}</b>
+          </span>
+          <span className="font-body text-label-sm text-on-surface-variant">{nice(p.datum, { weekday: 'long', month: 'short', day: 'numeric' })}, {SHIFT[p.smena].label.toLowerCase()} shift</span>
+        </div>
+        <button type="button" onClick={() => onOpen(p)} aria-label="Open shift" title="Open shift"
+          className="ml-auto w-9 h-9 rounded-full hover:bg-surface-high inline-flex items-center justify-center shrink-0 focus-ring">
+          <Icon name="open_in_new" size={18} />
+        </button>
+      </div>
+      <ErrorNote error={error} />
+      <div className="flex gap-sm">
+        <button type="button" disabled={busy} onClick={() => act(api.odobri)}
+          className="flex-1 inline-flex items-center justify-center gap-xs rounded-md bg-tertiary text-on-tertiary px-md py-sm font-label text-label-lg hover:opacity-90 disabled:opacity-50 focus-ring">
+          <Icon name="check" size={18} />Approve
+        </button>
+        <button type="button" disabled={busy} onClick={() => act(api.odbij)}
+          className="flex-1 inline-flex items-center justify-center rounded-md bg-surface-high px-md py-sm font-label text-label-lg hover:opacity-90 disabled:opacity-50 focus-ring">
+          Decline
+        </button>
+      </div>
+    </article>
   )
 }

@@ -94,7 +94,7 @@ export default function WeekCalendar({ sestre, odeljenja, config, version, refre
                   <th scope="row" className="sticky left-0 z-10 bg-surface-low text-left px-sm py-xs font-normal">
                     <span className="block font-label text-label-lg leading-snug" title={o.naziv}>{o.naziv}</span>
                     <span className="font-body text-label-sm text-on-surface-variant">
-                      {o.tip_rada === '24/7' ? 'Day and night' : 'Weekdays, day only'}, 1 nurse per {o.odnos_pacijenata_po_sestri}
+                      1 nurse per {o.odnos_pacijenata_po_sestri}
                     </span>
                   </th>
                   {days.flatMap((d) => ['dan', 'noc'].map((s) => {

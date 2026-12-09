@@ -41,13 +41,11 @@ export function ThemeToggle({ dark, setDark }) {
   )
 }
 
-export function Header({ title = 'WardPulse', subtitle, dark, setDark, onSwitch, children }) {
+export function Header({ title = 'Bridge', subtitle, dark, setDark, onSwitch, children }) {
   return (
     <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur px-lg lg:px-xl pt-md pb-md flex items-center justify-between gap-lg">
       <div className="flex items-center gap-md min-w-0">
-        <div className="w-10 h-10 rounded-md bg-primary text-on-primary flex items-center justify-center shrink-0">
-          <Icon name="medical_services" size={22} />
-        </div>
+        <img src="/logo.png" alt="" className="w-10 h-10 rounded-md object-cover shrink-0" />
         <div className="flex flex-col min-w-0">
           <span className="font-headline text-headline-md">{title}</span>
           {subtitle && <span className="font-body text-label-sm text-on-surface-variant truncate">{subtitle}</span>}

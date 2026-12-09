@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { ErrorNote, Icon, Loading, SHIFT, addDays, nice } from '../ui'
-import { recStyle } from './rec'
+import { STATES, recStyle, stateOf } from './rec'
 import ShiftPanel from './ShiftPanel'
 
 export default function WeekCalendar({ sestre, odeljenja, config, version, refresh, proposals }) {
   const [start, setStart] = useState(config.nedelja_od)
   const [dept, setDept] = useState('')
-  const [onlyIssues, setOnlyIssues] = useState(false)
+  const [show, setShow] = useState('all') // all | add | spare | nocharge
   const [recs, setRecs] = useState(null)
   const [open, setOpen] = useState(null) // {odeljenje_id, datum, smena}
   const [error, setError] = useState(null)
@@ -20,9 +20,10 @@ export default function WeekCalendar({ sestre, odeljenja, config, version, refre
   const key = (o, d, s) => `${o}|${d}|${s}`
   const byKey = Object.fromEntries((recs ?? []).map((r) => [key(r.odeljenje_id, r.datum, r.smena), r]))
   const hasProposal = new Set((proposals?.predlozi ?? []).map((p) => key(p.do_odeljenja, p.datum, p.smena)))
-  const needsWork = (r) => r.potreba !== 0 || r.manjak_charge > 0
-  const issueDepts = new Set((recs ?? []).filter(needsWork).map((r) => r.odeljenje_id))
-  const rows = odeljenja.filter((o) => (!dept || o.id === dept) && (!onlyIssues || issueDepts.has(o.id)))
+  const matches = (r) => show === 'all' || SHOW[show].states.includes(stateOf(r))
+  const matchDepts = new Set((recs ?? []).filter(matches).map((r) => r.odeljenje_id))
+  const rows = odeljenja.filter((o) => (!dept || o.id === dept) && (show === 'all' || matchDepts.has(o.id)))
+  const count = (k) => (recs ?? []).filter((r) => SHOW[k].states.includes(stateOf(r))).length
   const short = (recs ?? []).filter((r) => r.potreba > 0).length
   const planning = start === config.nedelja_od
 
@@ -38,10 +39,6 @@ export default function WeekCalendar({ sestre, odeljenja, config, version, refre
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-sm">
-          <label className="inline-flex items-center gap-sm rounded-full bg-surface-low px-md py-sm font-label text-label-sm cursor-pointer">
-            <input type="checkbox" checked={onlyIssues} onChange={(e) => setOnlyIssues(e.target.checked)} className="w-4 h-4 accent-current" />
-            Only departments that need action
-          </label>
           <select value={dept} onChange={(e) => setDept(e.target.value)} aria-label="Department"
             className="rounded-full bg-surface-low px-md py-sm font-label text-label-sm focus-ring">
             <option value="">All departments</option>
@@ -58,7 +55,7 @@ export default function WeekCalendar({ sestre, odeljenja, config, version, refre
         </div>
       </div>
 
-      <Legend />
+      <ShowFilter show={show} setShow={setShow} count={count} />
       <ErrorNote error={error} />
       {!recs ? <Loading /> : (
         <div className="overflow-x-auto rounded-xl bg-surface-low">
@@ -95,16 +92,21 @@ export default function WeekCalendar({ sestre, odeljenja, config, version, refre
                     const st = recStyle(r)
                     const isOpen = open && key(open.odeljenje_id, open.datum, open.smena) === key(o.id, d, s)
                     const proposal = hasProposal.has(key(o.id, d, s))
+                    const quiet = st.key === 'ok'
                     return (
                       <td key={d + s} className="p-0">
                         <button type="button" onClick={() => setOpen({ odeljenje_id: o.id, datum: d, smena: s })}
-                          aria-label={`${o.naziv}, ${nice(d)}, ${SHIFT[s].label}: ${st.label}${r.manjak_charge ? ', no charge nurse' : ''}${proposal ? ', on-call nurse suggested' : ''}`}
+                          aria-label={`${o.naziv}, ${nice(d)}, ${SHIFT[s].label}: ${st.label}, ${r.rasporedjeno} of ${r.potrebno} scheduled${proposal ? ', on-call nurse suggested' : ''}`}
                           className={`relative w-full min-w-[60px] h-14 rounded-md px-sm flex flex-col items-start justify-center transition-all hover:brightness-95 focus-ring ${st.cls} ${
-                            r.manjak_charge ? 'ring-2 ring-error ring-inset' : ''} ${isOpen ? 'outline outline-2 outline-offset-2 outline-on-surface' : ''}`}>
-                          <span className="font-headline text-title-md tabular-nums leading-none flex items-center gap-xs">
-                            {r.manjak_charge > 0 && <Icon name="warning" size={16} fill className="text-error" />}{st.text}
-                          </span>
-                          <span className="font-body text-label-sm tabular-nums opacity-80 mt-[3px]">{r.rasporedjeno} of {r.potrebno}</span>
+                            matches(r) ? '' : 'opacity-25'} ${isOpen ? 'outline outline-2 outline-offset-2 outline-on-surface' : ''}`}>
+                          {!quiet && (
+                            <>
+                              <span className="font-headline text-title-md tabular-nums leading-none flex items-center gap-xs">
+                                {st.key === 'nocharge' && <Icon name="shield_person" size={17} />}{st.text}
+                              </span>
+                              <span className="font-body text-label-sm tabular-nums opacity-80 mt-[3px]">{r.rasporedjeno} of {r.potrebno}</span>
+                            </>
+                          )}
                           {proposal && <Icon name="phone_in_talk" size={15} fill className="absolute top-1 right-1" />}
                         </button>
                       </td>
@@ -113,7 +115,7 @@ export default function WeekCalendar({ sestre, odeljenja, config, version, refre
                 </tr>
               ))}
               {rows.length === 0 && (
-                <tr><td colSpan={15} className="px-md py-lg font-body text-body-md text-on-surface-variant">No department needs action this week.</td></tr>
+                <tr><td colSpan={15} className="px-md py-lg font-body text-body-md text-on-surface-variant">No shifts match this filter this week.</td></tr>
               )}
             </tbody>
           </table>
@@ -125,22 +127,41 @@ export default function WeekCalendar({ sestre, odeljenja, config, version, refre
   )
 }
 
-function Legend() {
-  const items = [
-    ['bg-secondary text-on-secondary', '+1', 'needs more nurses'],
-    ['bg-primary text-on-primary', '−1', 'has a spare nurse'],
-    ['bg-surface text-on-surface-variant', 'OK', 'fully staffed'],
-  ]
+// Jedno mesto za izbor šta se vidi; ujedno i legenda boja
+const SHOW = {
+  all: { label: 'All shifts', states: [] },
+  add: { label: 'Needs nurses', states: ['plus1', 'plus2'], swatch: ['plus1', 'plus2'] },
+  spare: { label: 'Spare nurses', states: ['minus1', 'minus2'], swatch: ['minus1', 'minus2'] },
+  nocharge: { label: 'No charge nurse', states: ['nocharge'], swatch: ['nocharge'], icon: 'shield_person' },
+}
+
+function ShowFilter({ show, setShow, count }) {
   return (
-    <ul className="flex flex-wrap items-center gap-x-lg gap-y-sm font-body text-label-sm text-on-surface-variant">
-      {items.map(([cls, t, label]) => (
-        <li key={t} className="inline-flex items-center gap-sm">
-          <span className={`inline-flex items-center justify-center min-w-[32px] h-7 rounded-sm px-xs font-label text-label-sm ${cls}`}>{t}</span>{label}
-        </li>
-      ))}
-      <li className="inline-flex items-center gap-sm"><Icon name="warning" size={18} fill className="text-error" />no charge nurse</li>
-      <li className="inline-flex items-center gap-sm"><Icon name="phone_in_talk" size={18} fill />on-call nurse suggested</li>
-      <li>Numbers show scheduled of needed.</li>
-    </ul>
+    <div className="flex flex-wrap items-center gap-sm">
+      <div role="radiogroup" aria-label="Show" className="flex flex-wrap gap-sm">
+        {Object.entries(SHOW).map(([k, f]) => {
+          const on = show === k
+          return (
+            <button key={k} type="button" role="radio" aria-checked={on} onClick={() => setShow(k)}
+              className={`inline-flex items-center gap-sm rounded-full pl-sm pr-md py-xs font-label text-label-sm transition-all focus-ring ${
+                on ? 'bg-on-surface text-surface' : 'bg-surface-low hover:bg-surface-high'}`}>
+              {f.swatch ? (
+                <span className="flex">
+                  {f.swatch.map((s) => (
+                    <span key={s} className={`inline-flex items-center justify-center min-w-[26px] h-6 rounded-sm px-xs first:rounded-r-none last:rounded-l-none only:rounded-sm ${STATES[s].cls}`}>
+                      {f.icon ? <Icon name={f.icon} size={14} /> : STATES[s].short}
+                    </span>
+                  ))}
+                </span>
+              ) : <span className="w-6 h-6 rounded-sm bg-surface-mid border border-outline-variant" aria-hidden="true" />}
+              {f.label}{k !== 'all' && <span className="tabular-nums opacity-70">{count(k)}</span>}
+            </button>
+          )
+        })}
+      </div>
+      <span className="font-body text-label-sm text-on-surface-variant inline-flex items-center gap-xs ml-sm">
+        Plain tiles are fully staffed. <Icon name="phone_in_talk" size={16} fill /> means an on-call nurse is suggested.
+      </span>
+    </div>
   )
 }

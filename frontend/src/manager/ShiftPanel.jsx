@@ -49,7 +49,9 @@ export default function ShiftPanel({ shift, odeljenja, sestre, version, refresh,
           {!d ? <Loading what="shift" /> : (
             <>
               <section className={`rounded-xl p-lg flex items-center gap-lg ${st.cls}`}>
-                <span className="font-headline text-display-lg tabular-nums">{st.text}</span>
+                <span className="font-headline text-display-lg tabular-nums min-w-[56px] flex justify-center">
+                  {st.text || <Icon name={st.key === 'nocharge' ? 'shield_person' : 'check'} size={40} />}
+                </span>
                 <div className="flex flex-col gap-xs">
                   <span className="font-label text-label-lg">{st.label}</span>
                   <span className="font-body text-body-md">{d.rasporedjeno} of {d.potrebno} nurses scheduled, {d.charge} of {d.min_charge} charge</span>
@@ -131,12 +133,41 @@ function Override({ d, shift, onSaved }) {
     ['min_charge_nurse', 'Charge nurses', d.min_charge, '1'],
     ['faktor_prognoze', 'Forecast factor', '1.0', '0.1'],
   ]
+  // Brzi izbor: menadžer kaže koliko sestara dodati (+) ili pustiti (−) u odnosu na raspoređene,
+  // to se čuva kao ručni "potrebno sestara" = raspoređeno + k
+  const QUICK = [-2, -1, 0, 1, 2]
+  const current = d.izmena?.potrebno_sestara != null ? d.izmena.potrebno_sestara - d.rasporedjeno : null
+  const quickCls = (k) => (k >= 2 ? 'bg-secondary text-on-secondary' : k === 1 ? 'bg-secondary-container text-on-secondary-container'
+    : k <= -2 ? 'bg-primary text-on-primary' : k === -1 ? 'bg-primary-container text-on-primary-container' : 'bg-surface-mid')
   return (
     <section className="rounded-xl bg-surface-low p-lg flex flex-col gap-md">
       <div>
         <h3 className="font-headline text-title-md">Change this shift</h3>
-        <p className="font-body text-label-sm text-on-surface-variant mt-xs">Leave a field empty to use the forecast. Suggestions update when you apply.</p>
+        <p className="font-body text-label-sm text-on-surface-variant mt-xs">
+          Pick how many nurses to add or release. Suggestions update right away.
+        </p>
       </div>
+      <div role="radiogroup" aria-label="Nurses to add or release" className="grid grid-cols-5 gap-sm">
+        {QUICK.map((k) => (
+          <button key={k} type="button" role="radio" aria-checked={current === k} disabled={busy || d.rasporedjeno + k < 0}
+            onClick={() => send({ potrebno_sestara: d.rasporedjeno + k, min_charge_nurse: num(f.min_charge_nurse), faktor_prognoze: num(f.faktor_prognoze) })}
+            className={`rounded-lg py-md font-headline text-title-md tabular-nums transition-all disabled:opacity-40 focus-ring ${quickCls(k)} ${
+              current === k ? 'ring-2 ring-on-surface ring-offset-2 ring-offset-surface-low' : 'hover:brightness-95'}`}>
+            {k > 0 ? `+${k}` : k < 0 ? `−${-k}` : '0'}
+          </button>
+        ))}
+      </div>
+      {d.izmena && (
+        <p className="font-body text-label-sm text-on-surface-variant flex items-center gap-sm">
+          You changed this shift by hand.
+          <button type="button" disabled={busy} onClick={() => send({})} className="font-label underline underline-offset-2 focus-ring rounded-sm">Use forecast</button>
+        </p>
+      )}
+      <details className="group">
+        <summary className="cursor-pointer font-label text-label-sm text-on-surface-variant list-none inline-flex items-center gap-xs focus-ring rounded-sm">
+          <Icon name="expand_more" size={18} className="group-open:rotate-180 transition-transform" />Exact numbers
+        </summary>
+        <div className="flex flex-col gap-md pt-md">
       <div className="grid grid-cols-3 gap-md">
         {fields.map(([k, label, ph, stepv]) => (
           <label key={k} className="flex flex-col gap-xs">
@@ -147,19 +178,16 @@ function Override({ d, shift, onSaved }) {
           </label>
         ))}
       </div>
-      <ErrorNote error={error} />
+      <p className="font-body text-label-sm text-on-surface-variant">Leave a field empty to use the forecast.</p>
       <div className="flex gap-sm">
         <button type="button" disabled={busy} onClick={() => send({ potrebno_sestara: num(f.potrebno_sestara), min_charge_nurse: num(f.min_charge_nurse), faktor_prognoze: num(f.faktor_prognoze) })}
           className="flex-1 inline-flex items-center justify-center gap-sm rounded-lg bg-primary text-on-primary px-md py-md font-label text-label-lg hover:opacity-90 disabled:opacity-50 focus-ring">
           Apply changes
         </button>
-        {d.izmena && (
-          <button type="button" disabled={busy} onClick={() => send({})}
-            className="inline-flex items-center gap-sm rounded-lg bg-surface-high px-md py-md font-label text-label-lg disabled:opacity-50 focus-ring">
-            Use forecast
-          </button>
-        )}
       </div>
+        </div>
+      </details>
+      <ErrorNote error={error} />
     </section>
   )
 }

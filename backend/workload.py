@@ -118,7 +118,7 @@ def opterecenje(smene: pd.DataFrame, pravila: dict, danas) -> dict:
     ocena = 100 * sum(u * w for u, w in udeli.values()) / ukupno_w
     return {
         "ocena": round(ocena, 1),
-        "u_crvenom": ocena >= p["prag_crveno"],
+        "u_crvenom": bool(ocena >= p["prag_crveno"]),
         **komp,
     }
 

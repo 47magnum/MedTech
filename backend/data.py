@@ -45,6 +45,10 @@ def ucitaj_veze_odeljenja() -> pd.DataFrame:
     return _ucitaj("veze_odeljenja.csv", dtype={"od_id": str, "do_id": str})
 
 
+def ucitaj_dostupnost() -> pd.DataFrame:
+    return _ucitaj("dostupnost.csv", dtype={"sestra_id": str})
+
+
 def ucitaj_dostupnost_dani() -> pd.DataFrame:
     return _ucitaj("dostupnost_dani.csv", dtype={"sestra_id": str}, parse_dates=["datum"])
 

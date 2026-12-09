@@ -108,18 +108,17 @@ export default function WeekCalendar({ sestre, odeljenja, config, version, refre
                       <td key={d + s} className="p-0">
                         <button type="button" onClick={() => setOpen({ odeljenje_id: o.id, datum: d, smena: s })}
                           aria-label={`${o.naziv}, ${nice(d)}, ${SHIFT[s].label}: ${st.label}, ${r.rasporedjeno} of ${r.potrebno} scheduled${proposal ? ', on-call nurse suggested' : ''}`}
-                          className={`relative w-full min-w-[60px] h-14 rounded-md px-sm flex flex-col items-start justify-center transition-all hover:brightness-95 focus-ring ${st.cls} ${
+                          className={`relative w-full min-w-[60px] h-14 rounded-md pl-[7px] pr-sm flex flex-col items-start justify-center transition-all hover:brightness-95 focus-ring ${st.cls} ${
                             changed.has(key(o.id, d, s)) ? 'cell-flash' : ''} ${
                             matches(r) ? '' : 'opacity-25'} ${isOpen ? 'outline outline-2 outline-offset-2 outline-on-surface' : ''}`}>
                           {!quiet && (
                             <>
-                              <span className="font-headline text-title-md tabular-nums leading-none flex items-center gap-xs">
-                                {st.key === 'nocharge' && <Icon name="shield_person" size={17} />}{st.text}
-                              </span>
+                              <span className="font-headline text-title-md tabular-nums leading-none">{st.text}</span>
                               <span className="font-body text-label-sm tabular-nums opacity-80 mt-[3px]">{r.rasporedjeno} of {r.potrebno}</span>
                             </>
                           )}
                           {proposal && <Icon name="phone_in_talk" size={15} fill className="absolute top-1 right-1" />}
+                          {st.key === 'nocharge' && <Icon name="shield_person" size={13} fill className="absolute bottom-[3px] right-[3px]" />}
                         </button>
                       </td>
                     )

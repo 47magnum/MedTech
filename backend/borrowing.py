@@ -8,8 +8,9 @@ from backend.workload import krsi_pravila, opterecenje_svih
 KAZNA_RADIJE_NE = 0.1  # shortcut: u kodu kao rezerva, pravila.csv ključ `kazna_radije_ne` ima prednost
 
 
-def predlozi(preporuke, raspored, sestre, veze, graf, dostupnost_dani, pravila, danas):
+def predlozi(preporuke, raspored, sestre, veze, graf, dostupnost_dani, pravila, danas, iskljuci=frozenset()):
     """raspored mora imati kolonu `sati` (workload.dodaj_sate). Vraća (predlozi, nepopunjeno).
+    `iskljuci`: skup (sestra_id, datum, smena, do_odeljenja) koje je menadžer odbio.
     Kandidat je sestra koja je tu smenu raspoređena u odeljenju sa viškom ili je slobodna;
     shortcut: ne gleda `dostupnost.csv` (željeni broj smena i dan/noć), samo `dostupnost_dani.csv`."""
     r = raspored.copy()
@@ -37,7 +38,7 @@ def predlozi(preporuke, raspored, sestre, veze, graf, dostupnost_dani, pravila, 
         na_slotu = dict(zip(slot["sestra_id"], slot["odeljenje_id"]))
         eligible, slobodne = {}, {}
         for sid in sestre["id"]:
-            if na_slotu.get(sid) == cilj or status.get((sid, datum)) == "ne_moze":
+            if na_slotu.get(sid) == cilj or status.get((sid, datum)) == "ne_moze" or (sid, datum, smena, cilj) in iskljuci:
                 continue
             if treba_charge and sid not in charge:
                 continue

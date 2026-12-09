@@ -137,9 +137,9 @@ scripts/
 
 ## 5. Pokretanje i testovi
 
-Biće dopunjeno kada se napravi kod. Dok toga nema:
-- Python 3.11+.
-- Testovi: `pytest backend/tests` (kada postoje).
+- Python 3.11+, `pip install -r requirements.txt`.
+- Backend: `uvicorn backend.main:app --reload` (jedan proces), Swagger na `/docs`.
+- Testovi: `pytest backend/tests` (API testovi rade nad kopijom `data/`).
 - Pre commit-a pokreni testove koji postoje i javi ako nešto pada.
 
 ---

@@ -139,7 +139,9 @@ scripts/
 
 - Python 3.11+, `pip install -r requirements.txt`.
 - Backend: `uvicorn backend.main:app --reload` (jedan proces), Swagger na `/docs`.
+- Frontend: `cd frontend && npm install && npm run dev` → http://localhost:5173 (`/api` ide na backend na portu 8000).
 - Testovi: `pytest backend/tests` (API testovi rade nad kopijom `data/`).
+- Pažnja: živ backend upisuje u `data/*.csv` (predlozi, odobravanja); te izmene ne commit-ovati osim ako je namerno.
 - Pre commit-a pokreni testove koji postoje i javi ako nešto pada.
 
 ---

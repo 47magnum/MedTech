@@ -93,6 +93,12 @@ def _pred_json(x: dict) -> dict:
 
 
 # ---------- referentni podaci ----------
+@app.get("/config")
+def config():
+    od, do = _opseg()
+    return {"danas": _d(_danas()), "nedelja_od": _d(od), "nedelja_do": _d(do)}
+
+
 @app.get("/sestre")
 def sestre():
     return data.ucitaj_sestre().fillna("").to_dict("records")
@@ -118,7 +124,7 @@ def kalendar(sestra_id: str, od: str | None = None, do: str | None = None):
         {"datum": _d(x.datum), "smena": x.smena, "odeljenje_id": x.odeljenje_id, "odeljenje": naziv[x.odeljenje_id],
          "je_pozajmica": bool(x.je_pozajmica), "sati": int(x.sati),
          "pocetak": "07:00" if x.smena == "dan" else "19:00",
-         "kraj": f"{(7 if x.smena == 'dan' else 19) + int(x.sati):02d}:00".replace("26", "02").replace("27", "07")}
+         "kraj": f"{((7 if x.smena == 'dan' else 19) + int(x.sati)) % 24:02d}:00"}
         for x in r.itertuples()
     ]
     return {"smene": smene, "broj_smena": len(smene), "sati": int(r["sati"].sum())}
@@ -131,7 +137,7 @@ class DanStatus(BaseModel):
 
 class Dostupnost(BaseModel):
     nedelja_od: str
-    broj_smena_zeli: int
+    broj_smena_zeli: int | None = None  # None = "Default (whatever works)"
     preferencija: Literal["dan", "noc", "svejedno"]
     dani: list[DanStatus] = []
 
@@ -146,7 +152,7 @@ def dostupnost(sestra_id: str, nedelja_od: str | None = None):
     zeli = d.iloc[0] if len(d) else None
     return {
         "nedelja_od": _d(od),
-        "broj_smena_zeli": None if zeli is None else int(zeli.broj_smena_zeli),
+        "broj_smena_zeli": None if zeli is None or pd.isna(zeli.broj_smena_zeli) else int(zeli.broj_smena_zeli),
         "preferencija": None if zeli is None else zeli.preferencija,
         "dani": [{"datum": _d(x.datum), "status": x.status} for x in dani.itertuples()],
     }

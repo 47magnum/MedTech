@@ -95,7 +95,6 @@ export function ProposalCard({ p, odeljenja, refresh, notify, here }) {
           </p>
         </div>
       </div>
-      <p className="font-body text-body-md text-on-surface-variant max-w-[60ch]">{p.razlog}</p>
       <ErrorNote error={d.error} />
       <DecisionButtons d={d} />
     </article>

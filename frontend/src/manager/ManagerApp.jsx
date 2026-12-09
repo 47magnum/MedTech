@@ -32,7 +32,7 @@ export default function ManagerApp({ sestre, odeljenja, config, dark, setDark, o
   const props = { sestre, odeljenja, config, version, refresh, proposals, notify }
   return (
     <div className="min-h-screen w-full max-w-[1680px] mx-auto flex flex-col">
-      <Header subtitle="Nurse manager, all departments" dark={dark} setDark={setDark} onSwitch={onSwitch}>
+      <Header dark={dark} setDark={setDark} onSwitch={onSwitch}>
         <Tabs tabs={tabs} active={tab} onChange={setTab} />
       </Header>
       <div className="lg:hidden px-lg pb-md"><Tabs tabs={tabs} active={tab} onChange={setTab} /></div>

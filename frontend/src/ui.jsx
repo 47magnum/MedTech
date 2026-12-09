@@ -50,7 +50,7 @@ export function Header({ title = 'WardPulse', subtitle, dark, setDark, onSwitch,
         </div>
         <div className="flex flex-col min-w-0">
           <span className="font-headline text-headline-md">{title}</span>
-          <span className="font-body text-label-sm text-on-surface-variant truncate">{subtitle}</span>
+          {subtitle && <span className="font-body text-label-sm text-on-surface-variant truncate">{subtitle}</span>}
         </div>
       </div>
       {children && <div className="hidden lg:block flex-1 max-w-[520px]">{children}</div>}

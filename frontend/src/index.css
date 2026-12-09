@@ -1,0 +1,73 @@
+/* Boje iz wardpulse_design_system.md; svetli režim u :root, tamni u .dark */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --primary: 148 185 223;
+  --on-primary: 10 35 61;
+  --primary-container: 210 228 246;
+  --on-primary-container: 10 35 61;
+  --secondary: 244 184 134;
+  --on-secondary: 61 22 0;
+  --secondary-container: 251 224 200;
+  --on-secondary-container: 61 22 0;
+  --tertiary: 154 209 176;
+  --on-tertiary: 7 46 24;
+  --tertiary-container: 204 235 216;
+  --on-tertiary-container: 7 46 24;
+  --call: 224 163 185;
+  --on-call: 61 13 32;
+  --pending: 238 210 116;
+  --on-pending: 51 37 0;
+  --pending-container: 249 235 192;
+  --on-pending-container: 51 37 0;
+  --error: 186 26 26;
+  --on-error: 255 255 255;
+  --error-container: 255 218 214;
+  --on-error-container: 65 0 2;
+  --surface: 245 239 226;
+  --on-surface: 27 29 34;
+  --surface-low: 237 229 212;
+  --surface-mid: 229 219 198;
+  --surface-high: 220 208 184;
+  --on-surface-variant: 73 75 84;
+  --outline: 115 111 101;
+  --outline-variant: 206 194 169;
+}
+.dark {
+  --primary: 44 78 115;
+  --on-primary: 220 235 251;
+  --primary-container: 27 68 107;
+  --on-primary-container: 226 240 255;
+  --secondary: 110 66 38;
+  --on-secondary: 255 229 209;
+  --secondary-container: 122 50 7;
+  --on-secondary-container: 255 230 212;
+  --tertiary: 36 87 59;
+  --on-tertiary: 214 244 226;
+  --tertiary-container: 24 84 53;
+  --on-tertiary-container: 214 242 225;
+  --call: 99 43 65;
+  --on-call: 252 227 237;
+  --pending: 107 90 24;
+  --on-pending: 255 243 194;
+  --pending-container: 82 68 16;
+  --on-pending-container: 255 243 194;
+  --error: 255 180 171;
+  --on-error: 105 0 5;
+  --error-container: 147 0 10;
+  --on-error-container: 255 218 214;
+  --surface: 27 29 34;
+  --on-surface: 236 234 228;
+  --surface-low: 34 37 44;
+  --surface-mid: 40 44 52;
+  --surface-high: 50 55 65;
+  --on-surface-variant: 180 184 194;
+  --outline: 140 144 156;
+  --outline-variant: 58 63 75;
+}
+
+body { @apply bg-surface text-on-surface font-body antialiased transition-colors duration-150; }
+.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1; overflow: hidden; white-space: nowrap; vertical-align: middle; }
+.icon-fill { font-variation-settings: 'FILL' 1; }

@@ -75,4 +75,6 @@ body { @apply bg-surface text-on-surface font-body antialiased transition-colors
 @layer utilities {
   .focus-ring { @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-surface focus-visible:ring-offset-2 focus-visible:ring-offset-surface; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@keyframes attention-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+.attention-pop { animation: attention-in 200ms cubic-bezier(0.2, 0, 0, 1); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

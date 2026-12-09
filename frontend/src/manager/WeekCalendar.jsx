@@ -24,6 +24,7 @@ export default function WeekCalendar({ sestre, odeljenja, config, version, refre
   const matchDepts = new Set((recs ?? []).filter(matches).map((r) => r.odeljenje_id))
   const rows = odeljenja.filter((o) => (!dept || o.id === dept) && (show === 'all' || matchDepts.has(o.id)))
   const count = (k) => (recs ?? []).filter((r) => SHOW[k].states.includes(stateOf(r))).length
+  const noCharge = (recs ?? []).filter((r) => r.manjak_charge > 0).length
   const short = (recs ?? []).filter((r) => r.potreba > 0).length
   const planning = start === config.nedelja_od
 
@@ -35,7 +36,7 @@ export default function WeekCalendar({ sestre, odeljenja, config, version, refre
             {nice(start, { month: 'long', day: 'numeric' })} to {nice(days[6], { month: 'long', day: 'numeric' })}
           </h1>
           <p className="font-body text-body-md text-on-surface-variant mt-xs">
-            {!recs ? 'Loading recommendations…' : short ? `${short} ${short === 1 ? 'shift needs' : 'shifts need'} more nurses. Select a shift to see who can cover it.` : 'Every shift is staffed.'}
+            {!recs ? 'Loading recommendations…' : 'Select a shift to see who is on it and who can cover it.'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-sm">
@@ -122,6 +123,10 @@ export default function WeekCalendar({ sestre, odeljenja, config, version, refre
         </div>
       )}
 
+      {recs && !open && (
+        <AttentionPopup key={`${start}-${short}-${noCharge}-${proposals?.predlozi.length}`} short={short} noCharge={noCharge}
+          suggestions={proposals?.predlozi.length ?? 0} onShow={setShow} />
+      )}
       {open && <ShiftPanel shift={open} odeljenja={odeljenja} sestre={sestre} version={version} refresh={refresh} onClose={() => setOpen(null)} />}
     </section>
   )
@@ -157,5 +162,48 @@ function ShowFilter({ show, setShow, count }) {
         Plain tiles are fully staffed. <Icon name="phone_in_talk" size={16} fill /> means an on-call nurse is suggested.
       </span>
     </div>
+  )
+}
+
+// Iskačuće obaveštenje gore desno: šta traži pažnju ove nedelje. Pojavljuje se ponovo kad se brojevi promene.
+function AttentionPopup({ short, noCharge, suggestions, onShow }) {
+  const [hidden, setHidden] = useState(false)
+  const items = [
+    short > 0 && { show: 'add', cls: 'bg-secondary text-on-secondary', icon: 'group_add',
+      text: `${short} ${short === 1 ? 'shift needs' : 'shifts need'} more nurses` },
+    noCharge > 0 && { show: 'nocharge', cls: STATES.nocharge.cls, icon: 'shield_person',
+      text: `${noCharge} ${noCharge === 1 ? 'shift has' : 'shifts have'} no charge nurse` },
+  ].filter(Boolean)
+  if (hidden) return null
+  return (
+    <aside role="status" aria-label="Needs your attention"
+      className="attention-pop fixed z-20 top-24 right-lg w-[340px] max-w-[calc(100vw-32px)] rounded-xl bg-surface border border-outline-variant shadow-xl p-lg flex flex-col gap-md">
+      <div className="flex items-start justify-between gap-md">
+        <h2 className="font-headline text-title-md">
+          {items.length ? `${items.length === 1 ? '1 thing needs' : `${items.length} things need`} your attention` : 'Every shift is staffed'}
+        </h2>
+        <button type="button" onClick={() => setHidden(true)} aria-label="Dismiss"
+          className="w-8 h-8 -mt-1 -mr-1 rounded-full hover:bg-surface-high inline-flex items-center justify-center shrink-0 focus-ring">
+          <Icon name="close" size={18} />
+        </button>
+      </div>
+      {items.length > 0 && (
+        <ul className="flex flex-col gap-sm">
+          {items.map((i) => (
+            <li key={i.show}>
+              <button type="button" onClick={() => onShow(i.show)}
+                className={`w-full rounded-lg px-md py-sm flex items-center gap-md text-left font-label text-label-lg hover:brightness-95 focus-ring ${i.cls}`}>
+                <Icon name={i.icon} size={20} />{i.text}<Icon name="chevron_right" size={18} className="ml-auto" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {suggestions > 0 && (
+        <p className="font-body text-label-sm text-on-surface-variant flex items-center gap-sm">
+          <Icon name="phone_in_talk" size={16} fill />{suggestions} on-call {suggestions === 1 ? 'suggestion is' : 'suggestions are'} ready. Open a marked shift to approve.
+        </p>
+      )}
+    </aside>
   )
 }

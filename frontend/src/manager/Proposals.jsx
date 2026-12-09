@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { api } from '../api'
-import { ErrorNote, Icon, Loading, SHIFT, nice } from '../ui'
+import { ErrorNote, Icon, Loading, SHIFT, Spinner, nice } from '../ui'
 
-export default function Proposals({ odeljenja, proposals, refresh }) {
+export default function Proposals({ odeljenja, proposals, refresh, notify }) {
   if (!proposals) return <Loading what="suggestions" />
   const { predlozi, nepopunjeno } = proposals
   return (
@@ -18,7 +18,7 @@ export default function Proposals({ odeljenja, proposals, refresh }) {
         <p className="font-body text-body-md text-on-surface-variant">No suggestions are waiting for you.</p>
       ) : (
         <div className="grid xl:grid-cols-2 gap-lg">
-          {predlozi.map((p) => <ProposalCard key={p.id} p={p} odeljenja={odeljenja} refresh={refresh} />)}
+          {predlozi.map((p) => <ProposalCard key={p.id} p={p} odeljenja={odeljenja} refresh={refresh} notify={notify} />)}
         </div>
       )}
       {nepopunjeno.length > 0 && (
@@ -33,17 +33,56 @@ export default function Proposals({ odeljenja, proposals, refresh }) {
   )
 }
 
-export function ProposalCard({ p, odeljenja, refresh, here }) {
-  const [busy, setBusy] = useState(false)
+// Odobri / odbij: dugme odmah pokaže da radi, kartica pokaže ishod, dole izađe poruka
+export function useDecision(p, odeljenja, refresh, notify) {
+  const [state, setState] = useState(null) // null | 'approve' | 'decline' | 'approved' | 'declined'
   const [error, setError] = useState(null)
-  const name = (id) => odeljenja.find((o) => o.id === id)?.naziv ?? id
-  const act = async (fn) => {
-    setBusy(true); setError(null)
-    try { await fn(p.id); refresh() } catch (e) { setError(e.message); setBusy(false) }
+  const dept = (id) => odeljenja.find((o) => o.id === id)?.naziv ?? id
+  const act = async (kind) => {
+    setState(kind); setError(null)
+    try {
+      await (kind === 'approve' ? api.odobri : api.odbij)(p.id)
+      setState(kind === 'approve' ? 'approved' : 'declined')
+      notify?.(kind === 'approve'
+        ? `Approved. ${p.ime ?? p.sestra_id} covers ${dept(p.do_odeljenja)} on ${nice(p.datum)}.`
+        : `Declined. ${p.ime ?? p.sestra_id} stays in ${dept(p.od_odeljenja)}.`)
+      refresh()
+    } catch (e) { setError(e.message); setState(null) }
   }
+  return { state, error, act, busy: state !== null }
+}
+
+export function DecisionButtons({ d, size = 'md' }) {
+  const pad = size === 'sm' ? 'py-sm' : 'py-md'
+  if (d.state === 'approved' || d.state === 'declined') {
+    return (
+      <p className={`pop-in rounded-lg px-md ${pad} flex items-center justify-center gap-sm font-label text-label-lg ${
+        d.state === 'approved' ? 'bg-tertiary text-on-tertiary' : 'bg-surface-high'}`}>
+        <Icon name={d.state === 'approved' ? 'check_circle' : 'do_not_disturb_on'} size={20} fill />
+        {d.state === 'approved' ? 'Approved' : 'Declined'}
+      </p>
+    )
+  }
+  return (
+    <div className="flex gap-sm">
+      <button type="button" disabled={d.busy} onClick={() => d.act('approve')}
+        className={`flex-1 inline-flex items-center justify-center gap-sm rounded-lg bg-tertiary text-on-tertiary px-md ${pad} font-label text-label-lg hover:brightness-95 disabled:opacity-60 focus-ring`}>
+        {d.state === 'approve' ? <><Spinner />Approving…</> : <><Icon name="check" size={18} />Approve</>}
+      </button>
+      <button type="button" disabled={d.busy} onClick={() => d.act('decline')}
+        className={`flex-1 inline-flex items-center justify-center gap-sm rounded-lg bg-surface-high px-md ${pad} font-label text-label-lg hover:brightness-95 disabled:opacity-60 focus-ring`}>
+        {d.state === 'decline' ? <><Spinner />Declining…</> : 'Decline'}
+      </button>
+    </div>
+  )
+}
+
+export function ProposalCard({ p, odeljenja, refresh, notify, here }) {
+  const d = useDecision(p, odeljenja, refresh, notify)
+  const name = (id) => odeljenja.find((o) => o.id === id)?.naziv ?? id
   const leaving = here && p.od_odeljenja === here
   return (
-    <article className="rounded-xl bg-surface-low p-lg flex flex-col gap-md">
+    <article className={`rounded-xl bg-surface-low p-lg flex flex-col gap-md ${d.state === 'approved' || d.state === 'declined' ? 'done-out' : ''}`}>
       <div className="flex items-start gap-md">
         <span className="w-12 h-12 rounded-full bg-call text-on-call flex items-center justify-center shrink-0"><Icon name="phone_in_talk" size={22} /></span>
         <div className="flex flex-col min-w-0 gap-xs">
@@ -57,17 +96,8 @@ export function ProposalCard({ p, odeljenja, refresh, here }) {
         </div>
       </div>
       <p className="font-body text-body-md text-on-surface-variant max-w-[60ch]">{p.razlog}</p>
-      <ErrorNote error={error} />
-      <div className="flex gap-sm">
-        <button type="button" disabled={busy} onClick={() => act(api.odobri)}
-          className="flex-1 inline-flex items-center justify-center gap-sm rounded-lg bg-tertiary text-on-tertiary px-md py-md font-label text-label-lg hover:opacity-90 disabled:opacity-50 focus-ring">
-          <Icon name="check" size={18} />Approve
-        </button>
-        <button type="button" disabled={busy} onClick={() => act(api.odbij)}
-          className="flex-1 inline-flex items-center justify-center gap-sm rounded-lg bg-surface-high px-md py-md font-label text-label-lg hover:opacity-90 disabled:opacity-50 focus-ring">
-          Decline
-        </button>
-      </div>
+      <ErrorNote error={d.error} />
+      <DecisionButtons d={d} />
     </article>
   )
 }

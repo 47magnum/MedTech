@@ -8,7 +8,7 @@ from backend.workload import krsi_pravila, opterecenje_svih
 KAZNA_RADIJE_NE = 0.1  # shortcut: u kodu kao rezerva, pravila.csv ključ `kazna_radije_ne` ima prednost
 
 
-def predlozi(preporuke, raspored, sestre, veze, graf, dostupnost_dani, pravila, danas, iskljuci=frozenset()):
+def predlozi(preporuke, raspored, sestre, veze, graf, dostupnost_dani, pravila, danas, iskljuci=frozenset(), opt=None):
     """raspored mora imati kolonu `sati` (workload.dodaj_sate). Vraća (predlozi, nepopunjeno).
     `iskljuci`: skup (sestra_id, datum, smena, do_odeljenja) koje je menadžer odbio.
     Kandidat je sestra koja je tu smenu raspoređena u odeljenju sa viškom ili je slobodna;
@@ -16,7 +16,8 @@ def predlozi(preporuke, raspored, sestre, veze, graf, dostupnost_dani, pravila, 
     r = raspored.copy()
     maticna = dict(zip(sestre["id"], sestre["maticno_odeljenje_id"]))
     charge = set(sestre.loc[sestre["je_charge_nurse"] == 1, "id"])
-    opt = opterecenje_svih(r, pravila, danas, sestra_ids=sestre["id"])
+    if opt is None:
+        opt = opterecenje_svih(r, pravila, danas, sestra_ids=sestre["id"])
     kazna = pravila.get("kazna_radije_ne", KAZNA_RADIJE_NE)
     status = {(d.sestra_id, d.datum): d.status for d in dostupnost_dani.itertuples()}
 
@@ -102,7 +103,7 @@ def odobri(pozajmice: pd.DataFrame, pozajmica_id: str, raspored: pd.DataFrame, v
     pozajmice = pozajmice.copy()
     p = pozajmice[pozajmice["id"] == pozajmica_id].iloc[0]
     pozajmice.loc[pozajmice["id"] == pozajmica_id, "status"] = "odobreno"
-    raspored = raspored.copy()
+    raspored = raspored.reset_index(drop=True)
     m = (raspored["sestra_id"] == p.sestra_id) & (raspored["datum"] == p.datum) & (raspored["smena"] == p.smena)
     if m.any():
         raspored.loc[m, ["odeljenje_id", "je_pozajmica"]] = [p.do_odeljenja, 1]

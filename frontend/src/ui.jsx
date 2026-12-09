@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 export const Icon = ({ name, size = 20, fill, className = '' }) => (
   <span aria-hidden="true" className={`material-symbols-outlined ${fill ? 'icon-fill' : ''} ${className}`} style={{ fontSize: size }}>
@@ -49,7 +49,7 @@ export function Header({ title = 'WardPulse', subtitle, dark, setDark, onSwitch,
           <Icon name="medical_services" size={22} />
         </div>
         <div className="flex flex-col min-w-0">
-          <span className="font-headline text-title-md">{title}</span>
+          <span className="font-headline text-headline-md">{title}</span>
           <span className="font-body text-label-sm text-on-surface-variant truncate">{subtitle}</span>
         </div>
       </div>
@@ -74,8 +74,8 @@ export function Tabs({ tabs, active, onChange, className = '' }) {
           <button key={t.id} role="tab" aria-selected={on} type="button" onClick={() => onChange(t.id)}
             className={`flex flex-col lg:flex-row items-center justify-center gap-xs lg:gap-sm py-sm rounded-md transition-colors focus-ring ${
               on ? 'bg-primary-container text-on-primary-container' : 'text-on-surface-variant hover:bg-surface-mid'}`}>
-            <Icon name={t.icon} fill={on} />
-            <span className="font-label text-label-sm">{t.label}</span>
+            <Icon name={t.icon} fill={on} size={22} />
+            <span className="font-label text-label-lg">{t.label}</span>
           </button>
         )
       })}
@@ -101,3 +101,34 @@ export const fmtD = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padSta
 export const addDays = (s, n) => { const d = parseD(s); d.setDate(d.getDate() + n); return fmtD(d) }
 export const nice = (s, opts = { weekday: 'short', month: 'short', day: 'numeric' }) => parseD(s).toLocaleDateString('en-US', opts)
 export const initials = (name) => name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase()
+
+export const Spinner = ({ size = 18 }) => <Icon name="progress_activity" size={size} className="animate-spin" />
+
+// Kratko obaveštenje dole: kaže šta se upravo promenilo
+export function useToast() {
+  const [toast, setToast] = useState(null)
+  const timer = useRef(null)
+  const notify = useCallback((text, tone = 'ok') => {
+    clearTimeout(timer.current)
+    setToast({ text, tone, id: Date.now() })
+    timer.current = setTimeout(() => setToast(null), 4500)
+  }, [])
+  return [toast, notify, () => setToast(null)]
+}
+
+export function Toast({ toast, onClose }) {
+  if (!toast) return null
+  const cls = toast.tone === 'error' ? 'bg-error-container text-on-error-container' : 'bg-on-surface text-surface'
+  return (
+    <div className="fixed z-50 inset-x-0 bottom-lg flex justify-center px-lg pointer-events-none">
+    <div role="status" aria-live="polite" key={toast.id}
+      className={`pop-in pointer-events-auto max-w-full rounded-full shadow-2xl pl-lg pr-sm py-sm flex items-center gap-md ${cls}`}>
+      <Icon name={toast.tone === 'error' ? 'error' : 'check_circle'} size={20} fill />
+      <span className="font-label text-label-lg">{toast.text}</span>
+      <button type="button" onClick={onClose} aria-label="Dismiss" className="w-8 h-8 rounded-full inline-flex items-center justify-center hover:opacity-80 focus-ring">
+        <Icon name="close" size={18} />
+      </button>
+    </div>
+    </div>
+  )
+}

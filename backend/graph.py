@@ -18,7 +18,7 @@ def moze_da_primi(graf: dict, odeljenje_id: str) -> bool:
 def ojacaj_vezu(veze: pd.DataFrame, sestra_id: str, odeljenje_id: str, datum, korak: float = 0.05) -> pd.DataFrame:
     """Posle odobrene pozajmice veza jača (README 4.6). Nova veza nastaje ako je nije bilo.
     shortcut: fiksan korak, ne zavisi od w grane; podesiti kad tim odluči šta znači w."""
-    veze = veze.copy()
+    veze = veze.reset_index(drop=True)
     m = (veze["sestra_id"] == sestra_id) & (veze["odeljenje_id"] == odeljenje_id)
     datum = pd.Timestamp(datum).strftime("%Y-%m-%d")
     if not m.any():

@@ -17,7 +17,8 @@ app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"], allo
 
 POZ_KOLONE = ["id", "sestra_id", "od_odeljenja", "do_odeljenja", "datum", "smena", "razlog", "status"]
 IZM_KOLONE = ["odeljenje_id", "datum", "smena", "potrebno_sestara", "min_charge_nurse", "faktor_prognoze"]
-_kes: dict = {}  # računanje predloga/opterećenja traje ~sekundu; briše se pri svakom upisu
+_kes: dict = {}  # računanje predloga traje ~sekundu; briše se pri svakom upisu
+_opt_kes: dict = {}  # opterećenje do `danas` ne menjaju izmene za nedelju koja se planira
 
 
 # ---------- pomoćne ----------
@@ -53,10 +54,11 @@ def _rec_json(x: dict) -> dict:
 
 
 def _opterecenja() -> dict:
-    if "opt" not in _kes:
+    # shortcut: keš se ne briše ako se ručno menjaju prošle smene u CSV-u; restart servera ga osvežava
+    if "opt" not in _opt_kes:
         pr = data.ucitaj_pravila()
-        _kes["opt"] = opterecenje_svih(_raspored(), pr, _danas(), sestra_ids=data.ucitaj_sestre()["id"])
-    return _kes["opt"]
+        _opt_kes["opt"] = opterecenje_svih(_raspored(), pr, _danas(), sestra_ids=data.ucitaj_sestre()["id"])
+    return _opt_kes["opt"]
 
 
 def _predlozi() -> tuple[list[dict], list[dict]]:
@@ -72,7 +74,7 @@ def _predlozi() -> tuple[list[dict], list[dict]]:
     odbijeno = {(x.sestra_id, x.datum, x.smena, x.do_odeljenja) for x in poz[poz["status"] == "odbijeno"].itertuples()}
     p, nep = predlozi(
         _preporuke(od, do, r), r, sestre, data.ucitaj_veze(), graf_odeljenja(data.ucitaj_veze_odeljenja()),
-        data.ucitaj_dostupnost_dani(), pr, _danas(), odbijeno,
+        data.ucitaj_dostupnost_dani(), pr, _danas(), odbijeno, _opterecenja(),
     )
     stari = {(x.sestra_id, x.do_odeljenja, x.datum, x.smena): x.id for x in poz[poz["status"] == "predlog"].itertuples()}
     brojevi = [int(i[1:]) for i in poz["id"]] or [0]
@@ -164,10 +166,10 @@ def postavi_dostupnost(sestra_id: str, body: Dostupnost):
         raise HTTPException(404, "nepoznata sestra")
     od, do = _opseg(body.nedelja_od)
     d = data.ucitaj_dostupnost()
-    d = d[~((d["sestra_id"] == sestra_id) & (d["nedelja_od"] == _d(od)))]
+    d = d[~((d["sestra_id"] == sestra_id) & (d["nedelja_od"] == _d(od)))].reset_index(drop=True)
     d.loc[len(d)] = [sestra_id, _d(od), body.broj_smena_zeli, body.preferencija]
     dani = data.ucitaj_dostupnost_dani()
-    dani = dani[~((dani["sestra_id"] == sestra_id) & (dani["datum"] >= od) & (dani["datum"] <= do))]
+    dani = dani[~((dani["sestra_id"] == sestra_id) & (dani["datum"] >= od) & (dani["datum"] <= do))].reset_index(drop=True)
     for x in body.dani:
         if not od <= pd.Timestamp(x.datum) <= do:
             raise HTTPException(422, f"datum {x.datum} nije u nedelji {_d(od)}")
@@ -238,7 +240,7 @@ def izmena(body: Izmena):
         raise HTTPException(404, "nepoznato odeljenje")
     d = pd.Timestamp(body.datum)
     izm = data.ucitaj_izmene_menadzera()
-    izm = izm[~((izm["odeljenje_id"] == body.odeljenje_id) & (izm["datum"] == d) & (izm["smena"] == body.smena))]
+    izm = izm[~((izm["odeljenje_id"] == body.odeljenje_id) & (izm["datum"] == d) & (izm["smena"] == body.smena))].reset_index(drop=True)
     vrednosti = [body.potrebno_sestara, body.min_charge_nurse, body.faktor_prognoze]
     if any(v is not None for v in vrednosti):
         izm.loc[len(izm)] = [body.odeljenje_id, d, body.smena, *vrednosti]

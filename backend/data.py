@@ -67,4 +67,6 @@ def ucitaj_pozajmice() -> pd.DataFrame:
 
 def sacuvaj(ime: str, df: pd.DataFrame) -> None:
     """Upis jedne tabele (npr. sacuvaj('pozajmice.csv', df)), samo kroz ovaj modul."""
-    df.to_csv(DATA_DIR / ime, index=False)
+    putanja = DATA_DIR / ime
+    crlf = putanja.exists() and b"\r\n" in putanja.read_bytes()[:4096]
+    df.to_csv(putanja, index=False, lineterminator="\r\n" if crlf else "\n")

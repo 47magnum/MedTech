@@ -36,10 +36,7 @@ function Login({ sestre, odeljenja, dark, setDark, onChoose }) {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-sm">
             <div className="w-11 h-11 rounded-md bg-primary text-on-primary flex items-center justify-center"><Icon name="medical_services" size={24} /></div>
-            <div>
-              <h1 className="font-headline text-headline-lg">WardPulse</h1>
-              <p className="font-label text-label-sm text-on-surface-variant">Staffing across departments</p>
-            </div>
+            <h1 className="font-headline text-headline-lg">WardPulse</h1>
           </div>
           <ThemeToggle dark={dark} setDark={setDark} />
         </div>

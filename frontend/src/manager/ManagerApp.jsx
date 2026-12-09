@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
-import { Header, Tabs } from '../ui'
+import { Header, Tabs, Toast, useToast } from '../ui'
 import WeekCalendar from './WeekCalendar'
 import Proposals from './Proposals'
 import Workload from './Workload'
@@ -18,6 +18,7 @@ export default function ManagerApp({ sestre, odeljenja, config, dark, setDark, o
   const [version, setVersion] = useState(0) // raste posle svake izmene → svi ekrani se osvežavaju
   const [proposals, setProposals] = useState(null)
   const refresh = useCallback(() => setVersion((v) => v + 1), [])
+  const [toast, notify, closeToast] = useToast()
 
   useEffect(() => {
     const ime = Object.fromEntries(sestre.map((s) => [s.id, s.ime]))
@@ -28,7 +29,7 @@ export default function ManagerApp({ sestre, odeljenja, config, dark, setDark, o
 
   const n = proposals?.predlozi.length
   const tabs = TABS.map((t) => (t.id === 'proposals' && n ? { ...t, label: `On call (${n})` } : t))
-  const props = { sestre, odeljenja, config, version, refresh, proposals }
+  const props = { sestre, odeljenja, config, version, refresh, proposals, notify }
   return (
     <div className="min-h-screen w-full max-w-[1680px] mx-auto flex flex-col">
       <Header subtitle="Nurse manager, all departments" dark={dark} setDark={setDark} onSwitch={onSwitch}>
@@ -41,6 +42,7 @@ export default function ManagerApp({ sestre, odeljenja, config, dark, setDark, o
         {tab === 'workload' && <Workload {...props} />}
         <Metrics version={version} />
       </main>
+      <Toast toast={toast} onClose={closeToast} />
     </div>
   )
 }

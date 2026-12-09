@@ -12,6 +12,7 @@ def c(tmp_path, monkeypatch):
     shutil.copytree(data.DATA_DIR, tmp_path / "d")
     monkeypatch.setattr(data, "DATA_DIR", tmp_path / "d")
     main._kes.clear()
+    main._opt_kes.clear()
     return TestClient(main.app)
 
 
@@ -72,3 +73,25 @@ def test_odbijen_predlog_se_ne_vraca(c):
 def test_opterecenje_sortirano(c):
     o = [x["ocena"] for x in c.get("/menadzer/opterecenje").json()]
     assert o == sorted(o, reverse=True) and len(o) == 212
+
+
+def test_upis_ne_brise_tudje_redove_i_cuva_kraj_reda(c):
+    f = data.DATA_DIR / "dostupnost.csv"
+    f.write_bytes(f.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))  # originalni podaci su \r\n
+    pre = data.ucitaj_dostupnost()
+    pre_dani = data.ucitaj_dostupnost_dani()
+    body = {"nedelja_od": "2026-12-14", "broj_smena_zeli": 5, "preferencija": "dan", "dani": []}
+    assert c.put("/sestra/N013/dostupnost", json=body).status_code == 200
+    posle = data.ucitaj_dostupnost()
+    assert set(pre["sestra_id"]) == set(posle["sestra_id"]) and len(posle) == len(pre)
+    ostali = lambda df: df[df["sestra_id"] != "N013"].sort_values(list(df.columns)).reset_index(drop=True)
+    assert ostali(data.ucitaj_dostupnost_dani()).equals(ostali(pre_dani))
+    assert f.read_bytes().count(b"\r\n") == len(posle) + 1
+
+
+def test_dve_izmene_menadzera_ostaju_obe(c):
+    for oid in ("PCU", "ICU"):
+        c.put("/menadzer/izmena", json={"odeljenje_id": oid, "datum": "2026-12-15", "smena": "dan", "potrebno_sestara": 6})
+    c.put("/menadzer/izmena", json={"odeljenje_id": "PCU", "datum": "2026-12-15", "smena": "dan", "potrebno_sestara": 7})
+    izm = data.ucitaj_izmene_menadzera()
+    assert sorted(zip(izm["odeljenje_id"], izm["potrebno_sestara"])) == [("ICU", 6), ("PCU", 7)]

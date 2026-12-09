@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import { ErrorNote, Icon, Loading, SHIFT, addDays, nice } from '../ui'
 import { STATES, recStyle, stateOf } from './rec'
 import ShiftPanel from './ShiftPanel'
+import { DecisionButtons, useDecision } from './Proposals'
 
-export default function WeekCalendar({ sestre, odeljenja, config, version, refresh, proposals }) {
+export default function WeekCalendar({ sestre, odeljenja, config, version, refresh, proposals, notify }) {
   const [start, setStart] = useState(config.nedelja_od)
   const [dept, setDept] = useState('')
   const [show, setShow] = useState('all') // all | add | spare | nocharge
@@ -14,9 +15,17 @@ export default function WeekCalendar({ sestre, odeljenja, config, version, refre
   const [error, setError] = useState(null)
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i))
 
+  const prev = useRef(null)
+  const [changed, setChanged] = useState(new Set())
   useEffect(() => {
-    api.preporuke(start, days[6], dept).then((r) => { setRecs(r); setError(null) }).catch((e) => setError(e.message))
+    api.preporuke(start, days[6], dept).then((r) => {
+      const now = Object.fromEntries(r.map((x) => [key(x.odeljenje_id, x.datum, x.smena), `${stateOf(x)}${x.potreba}`]))
+      if (prev.current) setChanged(new Set(Object.keys(now).filter((k) => prev.current[k] !== undefined && prev.current[k] !== now[k])))
+      prev.current = now
+      setRecs(r); setError(null)
+    }).catch((e) => setError(e.message))
   }, [start, dept, version])
+  useEffect(() => { prev.current = null }, [start, dept])
 
   const key = (o, d, s) => `${o}|${d}|${s}`
   const byKey = Object.fromEntries((recs ?? []).map((r) => [key(r.odeljenje_id, r.datum, r.smena), r]))
@@ -100,6 +109,7 @@ export default function WeekCalendar({ sestre, odeljenja, config, version, refre
                         <button type="button" onClick={() => setOpen({ odeljenje_id: o.id, datum: d, smena: s })}
                           aria-label={`${o.naziv}, ${nice(d)}, ${SHIFT[s].label}: ${st.label}, ${r.rasporedjeno} of ${r.potrebno} scheduled${proposal ? ', on-call nurse suggested' : ''}`}
                           className={`relative w-full min-w-[60px] h-14 rounded-md px-sm flex flex-col items-start justify-center transition-all hover:brightness-95 focus-ring ${st.cls} ${
+                            changed.has(key(o.id, d, s)) ? 'cell-flash' : ''} ${
                             matches(r) ? '' : 'opacity-25'} ${isOpen ? 'outline outline-2 outline-offset-2 outline-on-surface' : ''}`}>
                           {!quiet && (
                             <>
@@ -126,10 +136,10 @@ export default function WeekCalendar({ sestre, odeljenja, config, version, refre
 
       {recs && !open && (
         <AttentionPopup short={short} noCharge={noCharge} hidden={popHidden} setHidden={setPopHidden}
-          proposals={proposals} odeljenja={odeljenja} refresh={refresh} onShow={setShow}
+          proposals={proposals} odeljenja={odeljenja} refresh={refresh} notify={notify} onShow={setShow}
           onOpen={(p) => setOpen({ odeljenje_id: p.do_odeljenja, datum: p.datum, smena: p.smena })} />
       )}
-      {open && <ShiftPanel shift={open} odeljenja={odeljenja} sestre={sestre} version={version} refresh={refresh} onClose={() => setOpen(null)} />}
+      {open && <ShiftPanel shift={open} odeljenja={odeljenja} sestre={sestre} notify={notify} version={version} refresh={refresh} onClose={() => setOpen(null)} />}
     </section>
   )
 }
@@ -169,7 +179,7 @@ function ShowFilter({ show, setShow, count }) {
 
 // Iskačući panel sa desne strane: šta traži pažnju i predlozi za on call, odmah za odobravanje.
 // Može da se umanji u dugme; skriva se dok je otvoren panel smene.
-function AttentionPopup({ short, noCharge, hidden, setHidden, proposals, odeljenja, refresh, onShow, onOpen }) {
+function AttentionPopup({ short, noCharge, hidden, setHidden, proposals, odeljenja, refresh, notify, onShow, onOpen }) {
   const list = proposals?.predlozi ?? []
   const unfilled = proposals?.nepopunjeno ?? []
   const items = [
@@ -223,7 +233,7 @@ function AttentionPopup({ short, noCharge, hidden, setHidden, proposals, odeljen
             <Icon name="phone_in_talk" size={20} fill />On-call suggestions{list.length ? ` (${list.length})` : ''}
           </h3>
           {list.length === 0 && <p className="font-body text-body-md text-on-surface-variant">No suggestions waiting.</p>}
-          {list.map((p) => <SuggestionRow key={p.id} p={p} odeljenja={odeljenja} refresh={refresh} onOpen={onOpen} />)}
+          {list.map((p) => <SuggestionRow key={p.id} p={p} odeljenja={odeljenja} refresh={refresh} notify={notify} onOpen={onOpen} />)}
           {unfilled.map((u, i) => (
             <p key={i} className="rounded-lg bg-pending-container text-on-pending-container px-md py-sm font-body text-label-sm flex gap-sm">
               <Icon name="report" size={18} />
@@ -236,16 +246,11 @@ function AttentionPopup({ short, noCharge, hidden, setHidden, proposals, odeljen
   )
 }
 
-function SuggestionRow({ p, odeljenja, refresh, onOpen }) {
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(null)
+function SuggestionRow({ p, odeljenja, refresh, notify, onOpen }) {
+  const d = useDecision(p, odeljenja, refresh, notify)
   const name = (id) => odeljenja.find((o) => o.id === id)?.naziv ?? id
-  const act = async (fn) => {
-    setBusy(true); setError(null)
-    try { await fn(p.id); refresh() } catch (e) { setError(e.message); setBusy(false) }
-  }
   return (
-    <article className="rounded-lg bg-surface-low p-md flex flex-col gap-sm">
+    <article className={`pop-in rounded-lg bg-surface-low p-md flex flex-col gap-sm ${d.state === 'approved' || d.state === 'declined' ? 'done-out' : ''}`}>
       <div className="flex items-start gap-md">
         <span className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${SHIFT[p.smena].cls}`}><Icon name={SHIFT[p.smena].icon} size={18} /></span>
         <div className="flex flex-col min-w-0">
@@ -260,17 +265,8 @@ function SuggestionRow({ p, odeljenja, refresh, onOpen }) {
           <Icon name="open_in_new" size={18} />
         </button>
       </div>
-      <ErrorNote error={error} />
-      <div className="flex gap-sm">
-        <button type="button" disabled={busy} onClick={() => act(api.odobri)}
-          className="flex-1 inline-flex items-center justify-center gap-xs rounded-md bg-tertiary text-on-tertiary px-md py-sm font-label text-label-lg hover:opacity-90 disabled:opacity-50 focus-ring">
-          <Icon name="check" size={18} />Approve
-        </button>
-        <button type="button" disabled={busy} onClick={() => act(api.odbij)}
-          className="flex-1 inline-flex items-center justify-center rounded-md bg-surface-high px-md py-sm font-label text-label-lg hover:opacity-90 disabled:opacity-50 focus-ring">
-          Decline
-        </button>
-      </div>
+      <ErrorNote error={d.error} />
+      <DecisionButtons d={d} size="sm" />
     </article>
   )
 }

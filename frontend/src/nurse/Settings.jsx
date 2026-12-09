@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { ErrorNote, Icon, nice } from '../ui'
+import { ErrorNote, Icon, Spinner, nice } from '../ui'
 
 // Obrazac iz mockupa → broj_smena_zeli u dostupnost.csv
 // shortcut: 4×10 se čuva samo kao "4 smene"; smene od 10 h ne postoje u podacima
@@ -15,6 +15,7 @@ const TIMES = [['dan', 'Days', 'wb_sunny'], ['noc', 'Nights', 'bedtime'], ['svej
 export default function Settings({ nurse, dept }) {
   const [form, setForm] = useState(null)
   const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
 
   useEffect(() => {
@@ -25,14 +26,14 @@ export default function Settings({ nurse, dept }) {
   const set = (patch) => { setForm({ ...form, ...patch }); setSaved(false) }
 
   const save = async () => {
-    setError(null)
+    setError(null); setSaving(true)
     try {
       // dani (ne može / radije ne) se više ne menjaju u aplikaciji, šaljemo postojeće da se ne obrišu
       await api.sacuvajDostupnost(nurse.id, {
         nedelja_od: form.nedelja_od, broj_smena_zeli: form.broj_smena_zeli, preferencija: form.preferencija, dani: form.dani,
       })
       setSaved(true)
-    } catch (e) { setError(e.message) }
+    } catch (e) { setError(e.message) } finally { setSaving(false) }
   }
 
   return (
@@ -83,12 +84,13 @@ export default function Settings({ nurse, dept }) {
           </div>
 
           <div className="flex flex-col gap-sm">
-            <button type="button" onClick={save}
-              className="inline-flex items-center justify-center gap-sm rounded-lg bg-primary text-on-primary px-lg py-md hover:opacity-90 focus-ring">
-              <Icon name="check" size={18} /><span className="font-label text-label-lg">Save preferences</span>
+            <button type="button" onClick={save} disabled={saving}
+              className="inline-flex items-center justify-center gap-sm rounded-lg bg-primary text-on-primary px-lg py-md hover:opacity-90 disabled:opacity-70 focus-ring">
+              {saving ? <Spinner /> : <Icon name="check" size={18} />}
+              <span className="font-label text-label-lg">{saving ? 'Saving…' : 'Save preferences'}</span>
             </button>
             {saved && (
-              <p role="status" className="rounded-lg bg-tertiary text-on-tertiary px-md py-sm flex items-center gap-sm font-body text-body-md">
+              <p role="status" className="pop-in rounded-lg bg-tertiary text-on-tertiary px-md py-sm flex items-center gap-sm font-body text-body-md">
                 <Icon name="check_circle" size={18} fill />Preferences saved.
               </p>
             )}
